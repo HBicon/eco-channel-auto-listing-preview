@@ -35,6 +35,12 @@ python3 -m http.server 4178
 
 访问 <http://127.0.0.1:4178/>。
 
+## 评审链接
+
+- 公网评审：<https://hbicon.github.io/eco-channel-auto-listing-preview/>
+- GitHub 仓库：<https://github.com/HBicon/eco-channel-auto-listing-preview>
+- Pages 工作流：<https://github.com/HBicon/eco-channel-auto-listing-preview/actions/workflows/pages.yml>
+
 ## 本轮确认
 
 - 库龄门槛由业务配置，从订单状态变为“已入库”当天开始计算。
