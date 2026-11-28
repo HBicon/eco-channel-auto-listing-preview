@@ -404,33 +404,38 @@
 
                     <div class="rule-panel-head">
                       <strong>开标价格条件</strong>
-                      <span>严格大于 · 条件同时满足</span>
+                      <span>严格大于 · 已配置条件同时满足</span>
                     </div>
                     <ol class="rule-list">
-                      <li><span>01</span><p>同一订单近 <b id="history-days-rule">7</b> 天暗拍上架未成交的最高报价。</p></li>
-                      <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 <b id="xianyu-days-rule">7</b> 日闲鱼有效报价均价。</p></li>
-                      <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 <b id="min-samples-rule">3</b> 个，并按去重订单统计。</p></li>
+                      <li><span>01</span><p>同一订单近 <b id="history-days-rule">7</b> 天暗拍上架未成交的最高报价。<em class="condition-note">窗口留空时跳过该条件</em></p></li>
+                      <li data-xianyu-condition><span>02</span><p><em class="condition-scope">仅“生态-生态渠道”生效：</em>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 <b id="xianyu-days-rule">7</b> 日闲鱼有效报价均价。</p></li>
+                      <li data-xianyu-condition><span>03</span><p><em class="condition-scope">仅“生态-生态渠道”生效：</em>参与闲鱼均价计算的有效报价订单数不少于 <b id="min-samples-rule">3</b> 个，并按去重订单统计。</p></li>
                     </ol>
+                    <p class="baseline-requirement">
+                      <strong>至少配置一项价格基准。</strong>
+                      暗拍历史报价窗口可留空；闲鱼市场样本口径可整组留空，但填写时必须同时配置均价窗口和最少样本订单数。
+                    </p>
+                    <p class="field-help error" id="baseline-error" role="alert"></p>
                     <div class="rule-params" aria-label="价格对比参数">
                       <label class="history-param" for="history-days">
                         <span>暗拍历史报价窗口</span>
                         <span class="input-suffix">
-                          <input id="history-days" name="historicalLookbackDays" type="number" min="1" step="1" value="7" inputmode="numeric" aria-describedby="history-days-help history-days-error" />
+                          <input id="history-days" name="historicalLookbackDays" type="number" min="1" step="1" value="7" placeholder="可留空" inputmode="numeric" aria-describedby="history-days-help history-days-error" />
                           <span>天内</span>
                         </span>
-                        <small id="history-days-help">统计同一订单暗拍上架未成交的最高报价 H</small>
+                        <small id="history-days-help">统计同一订单暗拍上架未成交的最高报价 H；留空时跳过该基准</small>
                         <em class="field-help error" id="history-days-error" role="alert"></em>
                       </label>
-                      <div class="xianyu-param-group">
+                      <div class="xianyu-param-group" id="xianyu-param-group">
                         <div class="xianyu-param-head">
                           <strong>闲鱼市场样本口径</strong>
-                          <span>统计窗口与有效样本门槛共同决定均价 M 是否可用</span>
+                          <span id="xianyu-scope-text">仅“生态-生态渠道”生效，可整组留空</span>
                         </div>
                         <div class="xianyu-param-fields">
                           <label for="xianyu-days">
                             <span>报价均价窗口</span>
                             <span class="input-suffix">
-                              <input id="xianyu-days" name="xianyuLookbackDays" type="number" min="1" step="1" value="7" inputmode="numeric" aria-describedby="xianyu-days-help xianyu-days-error" />
+                              <input id="xianyu-days" name="xianyuLookbackDays" type="number" min="1" step="1" value="7" placeholder="可留空" inputmode="numeric" aria-describedby="xianyu-days-help xianyu-days-error" />
                               <span>天内</span>
                             </span>
                             <small id="xianyu-days-help">同 SKU、同市场成色的有效报价</small>
@@ -440,29 +445,29 @@
                           <label for="min-samples">
                             <span>最少样本订单数</span>
                             <span class="input-suffix">
-                              <input id="min-samples" name="minXianyuOrderCount" type="number" min="1" step="1" value="3" inputmode="numeric" aria-describedby="min-samples-help min-samples-error" />
+                              <input id="min-samples" name="minXianyuOrderCount" type="number" min="1" step="1" value="3" placeholder="可留空" inputmode="numeric" aria-describedby="min-samples-help min-samples-error" />
                               <span>个起</span>
                             </span>
                             <small id="min-samples-help">按去重后的有效订单统计</small>
                             <em class="field-help error" id="min-samples-error" role="alert"></em>
                           </label>
                         </div>
+                        <p class="xianyu-scope-note" id="xianyu-scope-note" hidden>当前适用类型未包含“生态-生态渠道”；参数会保留，但运行时不参与判定。</p>
+                        <p class="field-help error xianyu-group-error" id="xianyu-group-error" role="alert"></p>
                       </div>
                     </div>
                     <div class="formula" aria-label="自动开标公式">
-                      <span>当前最高有效报价 Q</span>
-                      <b>&gt;</b>
-                      <span>同一订单近 <b id="history-days-formula">7</b> 天暗拍上架未成交最高价 H</span>
-                      <i>且</i>
-                      <span>Q</span>
-                      <b>&gt;</b>
-                      <span>闲鱼近 <b id="xianyu-days-formula">7</b> 日均价 M</span>
-                      <i>且</i>
-                      <span>样本数 N</span>
-                      <b>≥</b>
-                      <span id="min-samples-formula">3</span>
+                      <span id="history-formula-condition">
+                        Q &gt; 同一订单近 <b id="history-days-formula">7</b> 天暗拍最高价 H
+                      </span>
+                      <i id="formula-and-history" hidden>且</i>
+                      <span id="xianyu-formula-condition">
+                        <span class="formula-scope">生态渠道</span>
+                        Q &gt; 闲鱼近 <b id="xianyu-days-formula">7</b> 日均价 M 且 N ≥
+                        <span id="min-samples-formula">3</span>
+                      </span>
                     </div>
-                    <p class="rule-note">当前销售途径和当前上架记录不参与暗拍历史最高报价比较；价格相等不触发；任一项数据缺失或样本不足时不自动开标。统计周期均按正整数天数配置。</p>
+                    <p class="rule-note">留空的价格基准则跳过；已配置基准出现数据缺失或样本不足时不自动开标。暗拍历史窗口适用于所选回收类型，闲鱼市场样本口径仅对“生态-生态渠道”生效。当前销售途径和当前上架记录不参与暗拍历史最高报价比较，价格相等不触发。</p>
                   </div>
                 </div>
               </div>

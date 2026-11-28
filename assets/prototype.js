@@ -54,6 +54,14 @@
   const historyDaysFormula = document.getElementById("history-days-formula");
   const xianyuDaysFormula = document.getElementById("xianyu-days-formula");
   const minSamplesFormula = document.getElementById("min-samples-formula");
+  const historyFormulaCondition = document.getElementById("history-formula-condition");
+  const xianyuFormulaCondition = document.getElementById("xianyu-formula-condition");
+  const formulaAndHistory = document.getElementById("formula-and-history");
+  const xianyuParamGroup = document.getElementById("xianyu-param-group");
+  const xianyuScopeText = document.getElementById("xianyu-scope-text");
+  const xianyuScopeNote = document.getElementById("xianyu-scope-note");
+  const xianyuGroupError = document.getElementById("xianyu-group-error");
+  const baselineError = document.getElementById("baseline-error");
 
   let toastTimer = 0;
   let returnFocus = null;
@@ -121,6 +129,7 @@
   function updateBidScopeSummary() {
     const selected = selectedBidTypes();
     bidScopeSummary.replaceChildren();
+    syncXianyuScopeState();
     if (selected.length === 0) {
       const placeholder = document.createElement("span");
       placeholder.className = "scope-placeholder";
@@ -137,10 +146,25 @@
     });
   }
 
+  function syncXianyuScopeState() {
+    const appliesToCurrentRule = selectedBidTypes().includes("ECO_CHANNEL");
+    xianyuDays.disabled = !appliesToCurrentRule;
+    minSamples.disabled = !appliesToCurrentRule;
+    xianyuParamGroup.classList.toggle("is-inactive", !appliesToCurrentRule);
+    xianyuScopeText.textContent = appliesToCurrentRule
+      ? "仅“生态-生态渠道”生效，可整组留空"
+      : "当前规则未选择“生态-生态渠道”，本口径不生效";
+    xianyuScopeNote.hidden = appliesToCurrentRule;
+  }
+
   function syncBidFormula() {
     const configuredHistoryDays = readPositiveIntegerValue(historyDays.value);
     const configuredXianyuDays = readPositiveIntegerValue(xianyuDays.value);
     const configuredMinSamples = readPositiveIntegerValue(minSamples.value);
+    const xianyuConfigured = configuredXianyuDays !== null && configuredMinSamples !== null;
+    const appliesToCurrentRule = selectedBidTypes().includes("ECO_CHANNEL");
+    const historyEnabled = configuredHistoryDays !== null;
+    const xianyuEnabled = xianyuConfigured && appliesToCurrentRule;
     const values = [
       [historyDaysRule, configuredHistoryDays],
       [xianyuDaysRule, configuredXianyuDays],
@@ -152,6 +176,9 @@
     values.forEach(([element, value]) => {
       element.textContent = value ?? "—";
     });
+    historyFormulaCondition.hidden = !historyEnabled;
+    formulaAndHistory.hidden = !(historyEnabled && xianyuEnabled);
+    xianyuFormulaCondition.hidden = !xianyuEnabled;
   }
 
   function syncRuleEnabledText() {
@@ -174,6 +201,8 @@
     bidScopeError.textContent = "";
     bidScopeTrigger.classList.remove("has-error");
     bidScopeTrigger.removeAttribute("aria-invalid");
+    xianyuGroupError.textContent = "";
+    baselineError.textContent = "";
     [historyDays, xianyuDays, minSamples].forEach(clearBidNumberError);
   }
 
@@ -230,17 +259,23 @@
     modeAge.closest(".mode-option").classList.toggle("is-selected", modeAge.checked);
   }
 
-  function validatePositiveInteger(input, errorElement, label) {
-    if (readPositiveIntegerValue(input.value) === null) {
-      errorElement.textContent = `${label}请输入大于 0 的整数。`;
-      input.closest(".input-suffix").classList.add("has-error");
-      input.setAttribute("aria-invalid", "true");
-      return input;
+  function validateOptionalPositiveInteger(input, errorElement, label) {
+    if (input.value.trim() === "") {
+      errorElement.textContent = "";
+      input.closest(".input-suffix").classList.remove("has-error");
+      input.removeAttribute("aria-invalid");
+      return null;
     }
-    errorElement.textContent = "";
-    input.closest(".input-suffix").classList.remove("has-error");
-    input.removeAttribute("aria-invalid");
-    return null;
+    if (readPositiveIntegerValue(input.value) !== null) {
+      errorElement.textContent = "";
+      input.closest(".input-suffix").classList.remove("has-error");
+      input.removeAttribute("aria-invalid");
+      return null;
+    }
+    errorElement.textContent = `${label}请输入大于 0 的整数，或留空。`;
+    input.closest(".input-suffix").classList.add("has-error");
+    input.setAttribute("aria-invalid", "true");
+    return input;
   }
 
   function validateBidRule() {
@@ -260,20 +295,69 @@
       return bidScopeTrigger;
     }
 
-    const fieldErrors = [
-      [bidRule.historicalDays, historyDays, historyDaysError, "暗拍历史报价统计天数"],
-      [bidRule.xianyuDays, xianyuDays, xianyuDaysError, "闲鱼报价统计天数"],
-      [bidRule.minSamples, minSamples, minSamplesError, "最少有效样本数"]
-    ];
-    for (const [value, input, errorElement, label] of fieldErrors) {
-      if (readPositiveIntegerValue(value) === null) {
-        errorElement.textContent = `${label}请输入大于 0 的整数。`;
-        input.closest(".input-suffix").classList.add("has-error");
-        input.setAttribute("aria-invalid", "true");
-        return input;
+    const historyConfigured = bidRule.historicalDays.trim() !== "";
+    const xianyuDaysConfigured = bidRule.xianyuDays.trim() !== "";
+    const minSamplesConfigured = bidRule.minSamples.trim() !== "";
+    const xianyuConfigured = xianyuDaysConfigured || minSamplesConfigured;
+    const appliesToCurrentRule = bidRule.recycleTypes.includes("ECO_CHANNEL");
+
+    const invalidHistory = validateOptionalPositiveInteger(
+      historyDays,
+      historyDaysError,
+      "暗拍历史报价统计天数"
+    );
+    if (invalidHistory) return invalidHistory;
+
+    if (xianyuConfigured && (!xianyuDaysConfigured || !minSamplesConfigured)) {
+      xianyuGroupError.textContent = "请同时填写均价窗口和最少样本订单数，或整组留空。";
+      if (!xianyuDaysConfigured) {
+        xianyuDays.closest(".input-suffix").classList.add("has-error");
+        xianyuDays.setAttribute("aria-invalid", "true");
       }
+      if (!minSamplesConfigured) {
+        minSamples.closest(".input-suffix").classList.add("has-error");
+        minSamples.setAttribute("aria-invalid", "true");
+      }
+      return appliesToCurrentRule
+        ? (!xianyuDaysConfigured ? xianyuDays : minSamples)
+        : historyDays;
+    }
+    xianyuGroupError.textContent = "";
+    xianyuDays.closest(".input-suffix").classList.remove("has-error");
+    xianyuDays.removeAttribute("aria-invalid");
+    minSamples.closest(".input-suffix").classList.remove("has-error");
+    minSamples.removeAttribute("aria-invalid");
+
+    const invalidXianyuDays = validateOptionalPositiveInteger(
+      xianyuDays,
+      xianyuDaysError,
+      "闲鱼报价统计天数"
+    );
+    if (invalidXianyuDays) return invalidXianyuDays;
+
+    const invalidMinSamples = validateOptionalPositiveInteger(
+      minSamples,
+      minSamplesError,
+      "最少有效样本数"
+    );
+    if (invalidMinSamples) return invalidMinSamples;
+
+    if (!historyConfigured && !xianyuConfigured) {
+      baselineError.textContent = "暗拍历史报价窗口与闲鱼市场样本口径至少配置一项。";
+      historyDays.closest(".input-suffix").classList.add("has-error");
+      historyDays.setAttribute("aria-invalid", "true");
+      return historyDays;
     }
 
+    if (!historyConfigured && !appliesToCurrentRule) {
+      baselineError.textContent =
+        "当前规则未选择“生态-生态渠道”，闲鱼市场样本口径不生效；请配置暗拍历史报价窗口。";
+      historyDays.closest(".input-suffix").classList.add("has-error");
+      historyDays.setAttribute("aria-invalid", "true");
+      return historyDays;
+    }
+
+    baselineError.textContent = "";
     return null;
   }
 
@@ -431,9 +515,12 @@
     input.addEventListener("change", () => {
       isDirty = true;
       bidScopeError.textContent = "";
+      xianyuGroupError.textContent = "";
+      baselineError.textContent = "";
       bidScopeTrigger.classList.remove("has-error");
       bidScopeTrigger.removeAttribute("aria-invalid");
       updateRuleFromEditor();
+      syncBidFormula();
       updateBidScopeSummary();
     });
   });
@@ -463,6 +550,8 @@
     input.addEventListener("input", () => {
       isDirty = true;
       clearBidNumberError(input);
+      xianyuGroupError.textContent = "";
+      baselineError.textContent = "";
       updateRuleFromEditor({ updateFormula: true });
     });
   });

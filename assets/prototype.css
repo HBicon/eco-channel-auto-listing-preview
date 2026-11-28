@@ -1105,6 +1105,41 @@ th {
   font-weight: 500;
 }
 
+.condition-note,
+.condition-scope {
+  color: var(--text-3);
+  font-size: 8px;
+  font-style: normal;
+}
+
+.condition-note {
+  margin-left: 4px;
+}
+
+.condition-scope {
+  margin-right: 2px;
+  color: #0958d9;
+}
+
+.baseline-requirement {
+  margin: 0 0 3px;
+  padding: 7px 9px;
+  color: var(--text-2);
+  background: #fffbe6;
+  border-left: 2px solid #faad14;
+  font-size: 9px;
+  line-height: 1.65;
+}
+
+.baseline-requirement strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.rule-params + .rule-note {
+  margin-top: 9px;
+}
+
 .rule-params {
   display: grid;
   grid-template-columns: minmax(180px, 0.75fr) minmax(0, 1.45fr);
@@ -1174,6 +1209,13 @@ th {
   overflow: hidden;
   background: #f7fbff;
   border-color: #bed9ff;
+  transition: opacity 150ms ease;
+}
+
+.xianyu-param-group.is-inactive {
+  opacity: 0.6;
+  background: #fafafa;
+  border-color: var(--border);
 }
 
 .xianyu-param-head {
@@ -1197,6 +1239,21 @@ th {
   text-align: right;
   font-size: 8px;
   line-height: 1.45;
+}
+
+.xianyu-param-group.is-inactive .xianyu-param-head {
+  background: #f5f5f5;
+  border-bottom-color: var(--border);
+}
+
+.xianyu-param-group.is-inactive .xianyu-param-head strong {
+  color: var(--text-2);
+}
+
+.xianyu-param-group input:disabled {
+  color: var(--text-3);
+  background: #f5f5f5;
+  cursor: not-allowed;
 }
 
 .xianyu-param-fields {
@@ -1238,6 +1295,19 @@ th {
   font-size: 8px;
 }
 
+.xianyu-scope-note {
+  margin: 0;
+  padding: 0 9px 9px;
+  color: var(--text-3);
+  font-size: 8px;
+  line-height: 1.55;
+}
+
+.xianyu-group-error {
+  margin: 0;
+  padding: 0 9px 9px;
+}
+
 .formula {
   padding: 9px 10px;
   display: flex;
@@ -1248,6 +1318,13 @@ th {
   background: #f2f8ff;
   border-radius: 4px;
   font-size: 9px;
+}
+
+.formula > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
 }
 
 .formula span {
@@ -1270,6 +1347,15 @@ th {
 .formula i {
   color: var(--text-3);
   font-style: normal;
+}
+
+.formula-scope {
+  margin-right: 4px;
+  padding: 1px 4px;
+  color: #0958d9;
+  background: #e6f4ff;
+  border-radius: 3px;
+  font-size: 8px;
 }
 
 .rule-note {
