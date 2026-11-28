@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="严选自动上架配置支持生态-生态渠道自动上架与自动开标的交互评审原型"
+    />
+    <title>严选自动上架配置｜生态渠道扩展</title>
+    <link rel="stylesheet" href="./assets/admin-shell.css" />
+    <link rel="stylesheet" href="./assets/prototype.css" />
+  </head>
+  <body class="admin-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+    <div
+      class="admin-shell"
+      id="admin-shell"
+      data-storage-key="eco-channel-admin-shell-collapsed"
+    >
+      <aside class="admin-sider" id="admin-sider" aria-label="后台菜单">
+        <div class="admin-sider-brand">
+          <a class="admin-brand" href="#orders" aria-label="闪回销售中心首页">
+            <span class="admin-brand-mark" aria-hidden="true">闪</span>
+            <span class="admin-brand-text">
+              <strong>闪回销售中心</strong>
+              <small>SALES OPERATIONS</small>
+            </span>
+          </a>
+          <button class="admin-sider-close" id="admin-sider-close" type="button" aria-label="关闭菜单">×</button>
+        </div>
+
+        <nav class="admin-menu" aria-label="主导航">
+          <div class="admin-menu-group">
+            <div class="admin-menu-group-title">工作台</div>
+            <a class="admin-menu-item" href="#overview" data-nav="overview" title="总览">
+              <span class="admin-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </span>
+              <span class="admin-menu-label">总览</span>
+            </a>
+          </div>
+
+          <div class="admin-menu-group">
+            <div class="admin-menu-group-title">配置</div>
+            <a class="admin-menu-item" href="#sale" data-nav="sale" title="销售实时竞价">
+              <span class="admin-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+              </span>
+              <span class="admin-menu-label">销售实时竞价</span>
+            </a>
+            <a class="admin-menu-item" href="#config" data-nav="config" title="配置中心">
+              <span class="admin-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
+              </span>
+              <span class="admin-menu-label">配置中心</span>
+            </a>
+          </div>
+
+          <div class="admin-menu-group">
+            <div class="admin-menu-group-title">规则与事件</div>
+            <a
+              class="admin-menu-item is-active"
+              href="#orders"
+              data-nav="orders"
+              aria-current="page"
+              title="闪云拍上架单"
+            >
+              <span class="admin-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>
+              </span>
+              <span class="admin-menu-label">闪云拍上架单</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="admin-sider-footer">
+          <div class="admin-sider-status"><span>配置范围</span><strong>全站一套</strong></div>
+          <div class="admin-sider-status"><span>环境</span><strong><i aria-hidden="true"></i>脱敏演示</strong></div>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <header class="admin-header">
+          <div class="admin-header-left">
+            <button
+              class="admin-sidebar-trigger"
+              id="admin-sidebar-trigger"
+              type="button"
+              aria-controls="admin-sider"
+              aria-expanded="true"
+              aria-label="收起菜单"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="admin-header-title" id="admin-header-title">闪云拍上架单</div>
+            <span class="admin-header-divider" aria-hidden="true"></span>
+            <span class="admin-env"><i aria-hidden="true"></i><span>演示环境</span></span>
+          </div>
+          <div class="admin-header-right">
+            <span class="admin-demo-badge">交互评审稿</span>
+            <div class="admin-user" aria-label="当前用户：运营管理员">
+              <span class="admin-avatar" aria-hidden="true">运</span>
+              <span class="admin-user-name">运营管理员</span>
+            </div>
+          </div>
+        </header>
+
+        <main class="workspace admin-workspace" id="main-content">
+          <div class="context-line">
+            <div class="breadcrumb" aria-label="面包屑">
+              <span>销售管理</span><b>销售实时竞价</b><span>闪云拍上架单</span>
+            </div>
+          </div>
+
+          <section class="page-head" aria-labelledby="page-title">
+            <div>
+              <div class="title-line">
+                <h1 id="page-title">闪云拍上架单</h1>
+                <button class="favorite" type="button" aria-label="收藏页面">☆ 收藏</button>
+              </div>
+              <p>查看销售上架记录，并通过严选自动上架配置管理自动上架与开标规则。</p>
+            </div>
+            <button class="primary-button" id="open-config" type="button">严选自动上架配置</button>
+          </section>
+
+          <section class="card filter-card" aria-label="订单筛选">
+            <label>条码<input type="text" placeholder="请输入条码" /></label>
+            <label>上架日期<input type="text" value="2026-11-21 → 2026-11-28" /></label>
+            <label>上架状态<input type="text" placeholder="可多选" /></label>
+            <label>库存锁定<select><option>全部</option><option>未锁定</option><option>已锁定</option></select></label>
+            <label>竞拍模式<select><option>全部</option><option>保卖竞拍</option><option>toc竞拍</option></select></label>
+            <div class="filter-actions">
+              <button class="primary-button" type="button">搜索</button>
+              <button class="secondary-button" type="button">重置</button>
+            </div>
+          </section>
+
+          <section class="card table-card" aria-label="上架单列表">
+            <div class="table-tools">
+              <span>共 8 条记录</span>
+              <div>
+                <button class="secondary-button" type="button">Excel导入</button>
+                <button class="icon-button" type="button" aria-label="刷新">↻</button>
+                <button class="icon-button" type="button" aria-label="设置">⚙</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th><input type="checkbox" aria-label="全选" /></th><th>操作</th><th>上架日期</th><th>条码</th><th>上拍状态</th><th>库存锁定</th><th>竞拍模式</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><input type="checkbox" aria-label="选择行"/></td><td><button class="link-button" type="button">日志</button></td><td>2026-11-27 11:03:24</td><td>DEMO-LIST-001</td><td><span class="status">流拍</span></td><td>未锁定</td><td>保卖竞拍</td></tr>
+                  <tr><td><input type="checkbox" aria-label="选择行"/></td><td><button class="link-button" type="button">日志</button></td><td>2026-11-27 10:08:18</td><td>DEMO-LIST-002</td><td><span class="status success">已上架</span></td><td>未锁定</td><td>保卖竞拍</td></tr>
+                  <tr><td><input type="checkbox" aria-label="选择行"/></td><td><button class="link-button" type="button">日志</button></td><td>2026-11-27 09:01:02</td><td>DEMO-LIST-003</td><td><span class="status warning">待确认</span></td><td>未锁定</td><td>toc竞拍</td></tr>
+                  <tr><td><input type="checkbox" aria-label="选择行"/></td><td><button class="link-button" type="button">日志</button></td><td>2026-11-26 21:01:45</td><td>DEMO-LIST-004</td><td><span class="status success">已上架</span></td><td>未锁定</td><td>保卖竞拍</td></tr>
+                  <tr><td><input type="checkbox" aria-label="选择行"/></td><td><button class="link-button" type="button">日志</button></td><td>2026-11-26 17:02:31</td><td>DEMO-LIST-005</td><td><span class="status">流拍</span></td><td>未锁定</td><td>保卖竞拍</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <button class="admin-mask" id="admin-mask" type="button" aria-label="关闭菜单"></button>
+    </div>
+
+    <div class="modal-layer" id="config-modal" role="presentation">
+      <button class="modal-mask" id="modal-mask" type="button" aria-label="关闭配置弹窗"></button>
+      <section
+        class="config-dialog"
+        id="config-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+        tabindex="-1"
+      >
+        <header class="dialog-head">
+          <div>
+            <h2 id="dialog-title">严选自动上架配置</h2>
+            <p>全站一套配置，保存后全局生效并记录操作日志。</p>
+          </div>
+          <button class="dialog-close" id="dialog-close" type="button" aria-label="关闭">×</button>
+        </header>
+
+        <form id="config-form" novalidate>
+          <div class="dialog-body">
+            <section class="form-section" aria-labelledby="basic-title">
+              <h3 id="basic-title">基础配置</h3>
+              <div class="form-row">
+                <label class="row-label" for="recycle-trigger"><b aria-hidden="true">*</b> 回收类型</label>
+                <div class="control-wrap">
+                  <button
+                    class="select-like"
+                    id="recycle-trigger"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="recycle-options"
+                  >
+                    <span id="recycle-summary" class="placeholder">请选择</span>
+                    <span aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="select-popover" id="recycle-options" role="listbox" aria-label="回收类型" hidden>
+                    <label class="check-option"><input type="checkbox" name="recycleType" value="ECO_AFTER_SALE" /><span>生态-售后退货</span></label>
+                    <label class="check-option"><input type="checkbox" name="recycleType" value="ECO_PLATFORM_FALLBACK" /><span>生态-平台兜底报价</span></label>
+                    <label class="check-option"><input type="checkbox" name="recycleType" value="ECO_FALLBACK_ROBOT" /><span>生态-兜底机器人</span></label>
+                    <label class="check-option is-new"><input type="checkbox" name="recycleType" value="ECO_CHANNEL" /><span>生态-生态渠道</span><em>新增</em></label>
+                  </div>
+                  <p class="field-help warning" id="recycle-empty">请至少选择一种回收类型。</p>
+                  <p class="eco-hint" id="eco-hint" hidden>已启用生态渠道专属规则，请在下方完成库龄与自动开标配置。</p>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="row-label" for="start-time"><b aria-hidden="true">*</b> 上架每日起始时间</label>
+                <div class="control-wrap">
+                  <input class="control" id="start-time" name="startTime" type="time" step="1" value="09:00:00" />
+                  <p class="field-help">必须早于 22:00；进入整点小时槽后才执行。</p>
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="row-label" for="interval"><b aria-hidden="true">*</b> 上架间隔</label>
+                <div class="control-wrap">
+                  <select class="control" id="interval" name="interval"><option value="HOURLY">每小时</option></select>
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="row-label" for="rounds"><b aria-hidden="true">*</b> 单订单每天上架轮次</label>
+                <div class="control-wrap">
+                  <input class="control" id="rounds" name="rounds" type="number" min="1" max="5" step="1" value="3" />
+                  <p class="field-help">可配置 1～5，仅成功上架占用轮次。</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section" aria-labelledby="price-title">
+              <h3 id="price-title">价格配置</h3>
+              <div class="price-grid">
+                <label><b aria-hidden="true">*</b> 综合成本最低价<input id="min-cost" name="minCost" type="number" min="0" step="0.01" value="500" /></label>
+                <label><b aria-hidden="true">*</b> 综合成本最高价<input id="max-cost" name="maxCost" type="number" min="0" step="0.01" value="3000" /></label>
+                <label><b aria-hidden="true">*</b> 上拍价固定加价<input id="fixed-markup" name="fixedMarkup" type="number" min="0" max="999" step="0.01" value="50" /></label>
+                <label><b aria-hidden="true">*</b> 上拍价浮动加价<input id="float-markup" name="floatMarkup" type="number" min="0" max="100" step="0.01" value="10" /></label>
+                <label><b aria-hidden="true">*</b> 封顶金额<input id="cap-markup" name="capMarkup" type="number" min="0" step="0.01" value="500" /></label>
+              </div>
+              <div class="price-hint">
+                <span>当前规则示例</span>
+                <strong>上拍价 = 综合成本 + 固定加价 + min（浮动部分，封顶金额）</strong>
+              </div>
+              <p class="field-help error" id="price-error"></p>
+            </section>
+
+            <section class="eco-section" id="eco-section" aria-labelledby="eco-title" hidden>
+              <div class="eco-title-line">
+                <div>
+                  <span class="new-badge">新增</span>
+                  <h3 id="eco-title">生态渠道专属规则</h3>
+                </div>
+                <span class="eco-rule-version">开标策略 v1</span>
+              </div>
+
+              <div class="eco-form-grid">
+                <div class="form-row compact">
+                  <label class="row-label" for="age-days"><b aria-hidden="true">*</b> 库龄门槛</label>
+                  <div class="control-wrap">
+                    <div class="input-suffix">
+                      <input class="control" id="age-days" name="ageDays" type="number" min="1" step="1" placeholder="请输入天数" />
+                      <span>天</span>
+                    </div>
+                    <p class="field-help error" id="age-error"></p>
+                  </div>
+                </div>
+                <div class="form-row compact">
+                  <span class="row-label">库龄起算点</span>
+                  <div class="readonly-box">订单状态变为“已入库”当天</div>
+                </div>
+              </div>
+
+              <div class="auto-bid-head">
+                <div>
+                  <strong>自动开标</strong>
+                  <p>开启后，买家有效报价更新时实时判断；不依赖上架整点小时槽。</p>
+                </div>
+                <label class="switch">
+                  <input id="auto-bid" name="autoBid" type="checkbox" />
+                  <span aria-hidden="true"></span>
+                  <em id="auto-bid-text">未开启</em>
+                </label>
+              </div>
+
+              <div class="rule-panel" id="rule-panel" hidden>
+                <div class="rule-panel-head">
+                  <strong>自动开标条件</strong>
+                  <span>固定规则，不支持本页修改</span>
+                </div>
+                <ol class="rule-list">
+                  <li><span>01</span><p>当前销售途径的最高有效买家报价，严格大于同一平台内其他销售途径历史未成交的最高有效报价。</p></li>
+                  <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 7 日闲鱼有效报价均价。</p></li>
+                  <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 3 个，并按去重订单统计。</p></li>
+                </ol>
+                <div class="formula" aria-label="自动开标公式">
+                  <span>当前最高有效报价 Q</span>
+                  <b>&gt;</b>
+                  <span>平台内其他销售途径历史未成交最高价 H</span>
+                  <i>且</i>
+                  <span>Q</span>
+                  <b>&gt;</b>
+                  <span>闲鱼近7日均价 M</span>
+                  <i>且</i>
+                  <span>样本数 N</span>
+                  <b>≥</b>
+                  <span>3</span>
+                </div>
+                <p class="rule-note">说明：当前销售途径和当前上架记录不参与历史最高报价比较；价格相等不触发；任一项数据缺失时不自动开标。</p>
+              </div>
+            </section>
+          </div>
+
+          <footer class="dialog-footer">
+            <span class="save-note" id="save-note">配置保存后全局生效</span>
+            <div>
+              <button class="secondary-button dialog-cancel" id="cancel-button" type="button">取消</button>
+              <button class="primary-button" id="save-button" type="submit">保存</button>
+            </div>
+          </footer>
+        </form>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./assets/admin-shell.js"></script>
+    <script src="./assets/prototype.js"></script>
+  </body>
+</html>
