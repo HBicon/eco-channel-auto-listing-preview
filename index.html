@@ -211,28 +211,82 @@
                     <label class="check-option is-new"><input type="checkbox" name="recycleType" value="ECO_CHANNEL" /><span>生态-生态渠道</span><em>新增</em></label>
                   </div>
                   <p class="field-help warning" id="recycle-empty">请至少选择一种回收类型。</p>
-                  <p class="eco-hint" id="eco-hint" hidden>已启用生态渠道专属规则，请在下方完成库龄与自动开标配置。</p>
                 </div>
               </div>
 
               <div class="form-row">
-                <label class="row-label" for="start-time"><b aria-hidden="true">*</b> 上架每日起始时间</label>
-                <div class="control-wrap">
-                  <input class="control" id="start-time" name="startTime" type="time" step="1" value="09:00:00" />
-                  <p class="field-help">必须早于 22:00；进入整点小时槽后才执行。</p>
+                <span class="row-label" id="listing-mode-label"><b aria-hidden="true">*</b> 上架方式</span>
+                <fieldset class="mode-options" aria-labelledby="listing-mode-label">
+                  <label class="mode-option">
+                    <input
+                      id="listing-mode-manual"
+                      type="radio"
+                      name="listingMode"
+                      value="MANUAL_DAILY"
+                      checked
+                    />
+                    <span class="mode-card">
+                      <strong>按当天人工配置</strong>
+                      <small>按运营配置的每日起始时间和上架间隔执行</small>
+                    </span>
+                  </label>
+                  <label class="mode-option">
+                    <input
+                      id="listing-mode-age"
+                      type="radio"
+                      name="listingMode"
+                      value="INVENTORY_AGE"
+                    />
+                    <span class="mode-card">
+                      <strong>按库龄</strong>
+                      <small>库龄达到门槛后进入自动上架队列</small>
+                    </span>
+                  </label>
+                </fieldset>
+              </div>
+
+              <div class="mode-panel" id="manual-schedule">
+                <div class="form-row">
+                  <label class="row-label" for="start-time"><b aria-hidden="true">*</b> 上架每日起始时间</label>
+                  <div class="control-wrap">
+                    <input class="control" id="start-time" name="startTime" type="time" step="1" value="09:00:00" />
+                    <p class="field-help">必须早于 22:00；进入整点小时槽后才执行。</p>
+                    <p class="field-help error" id="start-time-error"></p>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="row-label" for="interval"><b aria-hidden="true">*</b> 上架间隔</label>
+                  <div class="control-wrap">
+                    <select class="control" id="interval" name="interval"><option value="HOURLY">每小时</option></select>
+                  </div>
                 </div>
               </div>
-              <div class="form-row">
-                <label class="row-label" for="interval"><b aria-hidden="true">*</b> 上架间隔</label>
-                <div class="control-wrap">
-                  <select class="control" id="interval" name="interval"><option value="HOURLY">每小时</option></select>
+
+              <div class="mode-panel" id="age-schedule" hidden>
+                <div class="form-row">
+                  <label class="row-label" for="age-days"><b aria-hidden="true">*</b> 库龄门槛</label>
+                  <div class="control-wrap">
+                    <div class="input-suffix">
+                      <input class="control" id="age-days" name="ageDays" type="number" min="1" step="1" placeholder="请输入天数" />
+                      <span>天</span>
+                    </div>
+                    <p class="field-help error" id="age-error"></p>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <span class="row-label">库龄起算点</span>
+                  <div class="control-wrap">
+                    <div class="readonly-box">订单状态变为“已入库”当天</div>
+                  </div>
                 </div>
               </div>
+
               <div class="form-row">
                 <label class="row-label" for="rounds"><b aria-hidden="true">*</b> 单订单每天上架轮次</label>
                 <div class="control-wrap">
                   <input class="control" id="rounds" name="rounds" type="number" min="1" max="5" step="1" value="3" />
-                  <p class="field-help">可配置 1～5，仅成功上架占用轮次。</p>
+                  <p class="field-help">通用能力，可配置 1～5；仅成功上架占用轮次。</p>
+                  <p class="field-help error" id="rounds-error"></p>
                 </div>
               </div>
             </section>
@@ -251,70 +305,57 @@
                 <strong>上拍价 = 综合成本 + 固定加价 + min（浮动部分，封顶金额）</strong>
               </div>
               <p class="field-help error" id="price-error"></p>
-            </section>
 
-            <section class="eco-section" id="eco-section" aria-labelledby="eco-title" hidden>
-              <div class="eco-title-line">
-                <div>
-                  <span class="new-badge">新增</span>
-                  <h3 id="eco-title">生态渠道专属规则</h3>
-                </div>
-                <span class="eco-rule-version">开标策略 v1</span>
-              </div>
-
-              <div class="eco-form-grid">
-                <div class="form-row compact">
-                  <label class="row-label" for="age-days"><b aria-hidden="true">*</b> 库龄门槛</label>
-                  <div class="control-wrap">
-                    <div class="input-suffix">
-                      <input class="control" id="age-days" name="ageDays" type="number" min="1" step="1" placeholder="请输入天数" />
-                      <span>天</span>
+              <div class="bid-config" id="bid-config">
+                <div class="bid-head">
+                  <div>
+                    <div class="bid-title-line">
+                      <span class="new-badge">新增</span>
+                      <strong>按价格对比开标</strong>
+                      <span class="bid-scope">策略 v1</span>
                     </div>
-                    <p class="field-help error" id="age-error"></p>
+                    <p>开启后，买家有效报价更新时实时判断；不依赖上架整点小时槽。</p>
                   </div>
+                  <label class="switch">
+                    <input id="auto-bid" name="autoBid" type="checkbox" />
+                    <span aria-hidden="true"></span>
+                    <em id="auto-bid-text">未开启</em>
+                  </label>
                 </div>
-                <div class="form-row compact">
-                  <span class="row-label">库龄起算点</span>
-                  <div class="readonly-box">订单状态变为“已入库”当天</div>
-                </div>
-              </div>
 
-              <div class="auto-bid-head">
-                <div>
-                  <strong>自动开标</strong>
-                  <p>开启后，买家有效报价更新时实时判断；不依赖上架整点小时槽。</p>
+                <div class="bid-scope-row">
+                  <span>适用回收类型</span>
+                  <div class="scope-chips" id="bid-scope-list">
+                    <span class="scope-placeholder">跟随上方已选回收类型</span>
+                  </div>
+                  <small>规则随所选类型执行，后续可扩展按类型独立配置。</small>
                 </div>
-                <label class="switch">
-                  <input id="auto-bid" name="autoBid" type="checkbox" />
-                  <span aria-hidden="true"></span>
-                  <em id="auto-bid-text">未开启</em>
-                </label>
-              </div>
 
-              <div class="rule-panel" id="rule-panel" hidden>
-                <div class="rule-panel-head">
-                  <strong>自动开标条件</strong>
-                  <span>固定规则，不支持本页修改</span>
+                <div class="rule-panel" id="rule-panel" hidden>
+                  <div class="rule-panel-head">
+                    <strong>开标价格条件</strong>
+                    <span>策略 v1 · 比较口径固定</span>
+                  </div>
+                  <ol class="rule-list">
+                    <li><span>01</span><p>当前销售途径的最高有效买家报价，严格大于同一平台内其他销售途径历史未成交的最高有效报价。</p></li>
+                    <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 7 日闲鱼有效报价均价。</p></li>
+                    <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 3 个，并按去重订单统计。</p></li>
+                  </ol>
+                  <div class="formula" aria-label="自动开标公式">
+                    <span>当前最高有效报价 Q</span>
+                    <b>&gt;</b>
+                    <span>平台内其他销售途径历史未成交最高价 H</span>
+                    <i>且</i>
+                    <span>Q</span>
+                    <b>&gt;</b>
+                    <span>闲鱼近 7 日均价 M</span>
+                    <i>且</i>
+                    <span>样本数 N</span>
+                    <b>≥</b>
+                    <span>3</span>
+                  </div>
+                  <p class="rule-note">当前销售途径和当前上架记录不参与历史最高报价比较；价格相等不触发；任一项数据缺失时不自动开标。</p>
                 </div>
-                <ol class="rule-list">
-                  <li><span>01</span><p>当前销售途径的最高有效买家报价，严格大于同一平台内其他销售途径历史未成交的最高有效报价。</p></li>
-                  <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 7 日闲鱼有效报价均价。</p></li>
-                  <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 3 个，并按去重订单统计。</p></li>
-                </ol>
-                <div class="formula" aria-label="自动开标公式">
-                  <span>当前最高有效报价 Q</span>
-                  <b>&gt;</b>
-                  <span>平台内其他销售途径历史未成交最高价 H</span>
-                  <i>且</i>
-                  <span>Q</span>
-                  <b>&gt;</b>
-                  <span>闲鱼近7日均价 M</span>
-                  <i>且</i>
-                  <span>样本数 N</span>
-                  <b>≥</b>
-                  <span>3</span>
-                </div>
-                <p class="rule-note">说明：当前销售途径和当前上架记录不参与历史最高报价比较；价格相等不触发；任一项数据缺失时不自动开标。</p>
               </div>
             </section>
           </div>
