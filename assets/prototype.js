@@ -31,15 +31,8 @@
   const maxCost = document.getElementById("max-cost");
   const toast = document.getElementById("toast");
 
-  const bidRuleList = document.getElementById("bid-rule-list");
-  const bidRuleCount = document.getElementById("bid-rule-count");
-  const bidRuleEmpty = document.getElementById("bid-rule-empty");
-  const bidRuleListError = document.getElementById("bid-rule-list-error");
-  const addBidRule = document.getElementById("add-bid-rule");
   const ruleEditor = document.getElementById("rule-editor");
   const ruleEditorTitle = document.getElementById("rule-editor-title");
-  const ruleEditorOrder = document.getElementById("rule-editor-order");
-  const deleteBidRule = document.getElementById("delete-bid-rule");
   const ruleEnabled = document.getElementById("rule-enabled");
   const ruleEnabledText = document.getElementById("rule-enabled-text");
   const bidRuleName = document.getElementById("bid-rule-name");
@@ -65,24 +58,19 @@
   let toastTimer = 0;
   let returnFocus = null;
   let isDirty = false;
-  let nextBidRuleNumber = 2;
-  let savedBidRules = [];
-  let savedActiveBidRuleId = null;
-  let bidRules = [
-    {
-      id: "bid-rule-eco-channel",
-      name: "生态渠道价格对比提前开标",
-      enabled: true,
-      recycleTypes: ["ECO_CHANNEL"],
-      historicalDays: "7",
-      xianyuDays: "7",
-      minSamples: "3"
-    }
-  ];
-  let activeBidRuleId = bidRules[0].id;
+  let bidRule = {
+    id: "bid-rule-eco-channel",
+    name: "生态渠道价格对比提前开标",
+    enabled: true,
+    recycleTypes: ["ECO_CHANNEL"],
+    historicalDays: "7",
+    xianyuDays: "7",
+    minSamples: "3"
+  };
+  let savedBidRule = cloneBidRule(bidRule);
 
-  function cloneBidRules(rules) {
-    return rules.map((rule) => ({ ...rule, recycleTypes: [...rule.recycleTypes] }));
+  function cloneBidRule(rule) {
+    return { ...rule, recycleTypes: [...rule.recycleTypes] };
   }
 
   function showToast(message) {
@@ -100,10 +88,6 @@
     return bidTypeInputs.filter((input) => input.checked).map((input) => input.value);
   }
 
-  function activeBidRule() {
-    return bidRules.find((rule) => rule.id === activeBidRuleId) || null;
-  }
-
   function typeName(value) {
     const input = bidTypeInputs.find((item) => item.value === value);
     return input?.closest("label").querySelector("span").textContent || value;
@@ -112,25 +96,6 @@
   function readPositiveIntegerValue(value) {
     const number = Number(value);
     return Number.isInteger(number) && number > 0 ? number : null;
-  }
-
-  function ruleIsComplete(rule) {
-    return Boolean(
-      rule.name.trim() &&
-      rule.recycleTypes.length &&
-      readPositiveIntegerValue(rule.historicalDays) !== null &&
-      readPositiveIntegerValue(rule.xianyuDays) !== null &&
-      readPositiveIntegerValue(rule.minSamples) !== null
-    );
-  }
-
-  function ruleStatus(rule) {
-    if (!ruleIsComplete(rule)) {
-      return { label: "待完善", className: "is-incomplete" };
-    }
-    return rule.enabled
-      ? { label: "已启用", className: "is-enabled" }
-      : { label: "已停用", className: "is-disabled" };
   }
 
   function setPopover(open) {
@@ -193,124 +158,13 @@
     ruleEnabledText.textContent = ruleEnabled.checked ? "已启用" : "已停用";
   }
 
-  function captureActiveBidRule() {
-    const rule = activeBidRule();
-    if (!rule) return;
-    rule.name = bidRuleName.value;
-    rule.enabled = ruleEnabled.checked;
-    rule.recycleTypes = selectedBidTypes();
-    rule.historicalDays = historyDays.value;
-    rule.xianyuDays = xianyuDays.value;
-    rule.minSamples = minSamples.value;
-  }
-
-  function buildRuleSummary(rule) {
-    const typeSummary = rule.recycleTypes.length
-      ? rule.recycleTypes.map(typeName).join("、")
-      : "未选择适用类型";
-    const history = readPositiveIntegerValue(rule.historicalDays) ?? "—";
-    const xianyu = readPositiveIntegerValue(rule.xianyuDays) ?? "—";
-    const samples = readPositiveIntegerValue(rule.minSamples) ?? "—";
-    return `${typeSummary} · 历史近 ${history} 天 · 闲鱼近 ${xianyu} 天且 ≥${samples} 单`;
-  }
-
-  function renderBidRuleList() {
-    bidRuleList.replaceChildren();
-    bidRuleEmpty.hidden = bidRules.length > 0;
-    ruleEditor.hidden = bidRules.length === 0;
-    const effectiveCount = bidRules.filter((rule) => rule.enabled && ruleIsComplete(rule)).length;
-    bidRuleCount.textContent = `共 ${bidRules.length} 条 · 生效 ${effectiveCount} 条`;
-    const activeIndex = bidRules.findIndex((rule) => rule.id === activeBidRuleId);
-    ruleEditorOrder.textContent = activeIndex >= 0
-      ? `第 ${activeIndex + 1} 条执行 · 编辑当前规则`
-      : "编辑当前规则";
-
-    bidRules.forEach((rule, index) => {
-      const status = ruleStatus(rule);
-      const item = document.createElement("div");
-      item.className = "bid-rule-item";
-      item.classList.toggle("is-active", rule.id === activeBidRuleId);
-
-      const select = document.createElement("button");
-      select.type = "button";
-      select.className = "bid-rule-select";
-      select.setAttribute("aria-current", rule.id === activeBidRuleId ? "true" : "false");
-      select.setAttribute("aria-label", `编辑规则 ${rule.name || `规则 ${index + 1}`}`);
-
-      const order = document.createElement("span");
-      order.className = "bid-rule-order";
-      order.textContent = String(index + 1).padStart(2, "0");
-
-      const copy = document.createElement("span");
-      copy.className = "bid-rule-copy";
-      const name = document.createElement("strong");
-      name.textContent = rule.name.trim() || `未命名规则 ${index + 1}`;
-      const meta = document.createElement("small");
-      meta.textContent = buildRuleSummary(rule);
-      copy.append(name, meta);
-      select.append(order, copy);
-
-      const badge = document.createElement("span");
-      badge.className = `bid-rule-status ${status.className}`;
-      badge.textContent = status.label;
-
-      const orderActions = document.createElement("span");
-      orderActions.className = "bid-rule-order-actions";
-      const moveUp = document.createElement("button");
-      moveUp.type = "button";
-      moveUp.className = "bid-rule-move";
-      moveUp.textContent = "↑";
-      moveUp.disabled = index === 0;
-      moveUp.dataset.ruleId = rule.id;
-      moveUp.dataset.direction = "up";
-      moveUp.setAttribute("aria-label", `上移规则 ${rule.name || index + 1}`);
-      moveUp.title = "上移，提高执行优先级";
-      const moveDown = document.createElement("button");
-      moveDown.type = "button";
-      moveDown.className = "bid-rule-move";
-      moveDown.textContent = "↓";
-      moveDown.disabled = index === bidRules.length - 1;
-      moveDown.dataset.ruleId = rule.id;
-      moveDown.dataset.direction = "down";
-      moveDown.setAttribute("aria-label", `下移规则 ${rule.name || index + 1}`);
-      moveDown.title = "下移，降低执行优先级";
-      moveUp.addEventListener("click", () => moveBidRule(rule.id, -1));
-      moveDown.addEventListener("click", () => moveBidRule(rule.id, 1));
-      orderActions.append(moveUp, moveDown);
-
-      const side = document.createElement("span");
-      side.className = "bid-rule-side";
-      side.append(badge, orderActions);
-
-      const edit = document.createElement("span");
-      edit.className = "bid-rule-edit";
-      edit.textContent = rule.id === activeBidRuleId ? "正在编辑" : "编辑";
-
-      select.addEventListener("click", () => selectBidRule(rule.id));
-      item.append(select, side, edit);
-      bidRuleList.append(item);
-    });
-  }
-
-  function moveBidRule(id, direction) {
-    captureActiveBidRule();
-    const index = bidRules.findIndex((rule) => rule.id === id);
-    const targetIndex = index + direction;
-    if (index < 0 || targetIndex < 0 || targetIndex >= bidRules.length) return;
-    [bidRules[index], bidRules[targetIndex]] = [bidRules[targetIndex], bidRules[index]];
-    isDirty = true;
-    bidRuleListError.textContent = "";
-    renderBidRuleList();
-    window.requestAnimationFrame(() => {
-      const selector = direction < 0
-        ? `[data-rule-id="${id}"][data-direction="up"]`
-        : `[data-rule-id="${id}"][data-direction="down"]`;
-      const targetButton = bidRuleList.querySelector(selector);
-      (targetButton && !targetButton.disabled
-        ? targetButton
-        : bidRuleList.querySelector(".bid-rule-item.is-active .bid-rule-select"))?.focus();
-    });
-    showToast(`规则已调整为第 ${targetIndex + 1} 条执行`);
+  function captureBidRule() {
+    bidRule.name = bidRuleName.value;
+    bidRule.enabled = ruleEnabled.checked;
+    bidRule.recycleTypes = selectedBidTypes();
+    bidRule.historicalDays = historyDays.value;
+    bidRule.xianyuDays = xianyuDays.value;
+    bidRule.minSamples = minSamples.value;
   }
 
   function clearBidRuleErrors() {
@@ -323,14 +177,7 @@
     [historyDays, xianyuDays, minSamples].forEach(clearBidNumberError);
   }
 
-  function loadBidRule(rule) {
-    if (!rule) {
-      activeBidRuleId = null;
-      ruleEditor.hidden = true;
-      return;
-    }
-    activeBidRuleId = rule.id;
-    ruleEditor.hidden = false;
+  function loadBidRule(rule = bidRule) {
     ruleEditorTitle.textContent = rule.name.trim() || "未命名规则";
     bidRuleName.value = rule.name;
     ruleEnabled.checked = rule.enabled;
@@ -344,14 +191,6 @@
     updateBidScopeSummary();
     syncBidFormula();
     syncRuleEnabledText();
-    renderBidRuleList();
-  }
-
-  function selectBidRule(id) {
-    if (id === activeBidRuleId) return;
-    captureActiveBidRule();
-    const rule = bidRules.find((item) => item.id === id);
-    loadBidRule(rule);
   }
 
   function clearBidNumberError(input) {
@@ -366,14 +205,10 @@
   }
 
   function updateRuleFromEditor({ updateFormula = false } = {}) {
-    captureActiveBidRule();
-    const rule = activeBidRule();
-    if (rule) {
-      ruleEditorTitle.textContent = rule.name.trim() || "未命名规则";
-    }
+    captureBidRule();
+    ruleEditorTitle.textContent = bidRule.name.trim() || "未命名规则";
     if (updateFormula) syncBidFormula();
     syncRuleEnabledText();
-    renderBidRuleList();
   }
 
   function selectedListingMode() {
@@ -408,49 +243,34 @@
     return null;
   }
 
-  function showRuleError(rule, errorTarget, messageSetter) {
-    loadBidRule(rule);
-    messageSetter();
-    return errorTarget;
-  }
+  function validateBidRule() {
+    captureBidRule();
 
-  function validateBidRules() {
-    captureActiveBidRule();
-    bidRuleListError.textContent = "";
+    if (!bidRule.name.trim()) {
+      bidRuleNameError.textContent = "请输入规则名称。";
+      bidRuleName.classList.add("has-error");
+      bidRuleName.setAttribute("aria-invalid", "true");
+      return bidRuleName;
+    }
 
-    for (const rule of bidRules) {
-      if (!rule.name.trim()) {
-        bidRuleListError.textContent = `第 ${bidRules.indexOf(rule) + 1} 条规则缺少规则名称。`;
-        return showRuleError(rule, bidRuleName, () => {
-          bidRuleNameError.textContent = "请输入规则名称。";
-          bidRuleName.classList.add("has-error");
-          bidRuleName.setAttribute("aria-invalid", "true");
-        });
-      }
+    if (bidRule.recycleTypes.length === 0) {
+      bidScopeError.textContent = "请至少选择一种适用回收类型。";
+      bidScopeTrigger.classList.add("has-error");
+      bidScopeTrigger.setAttribute("aria-invalid", "true");
+      return bidScopeTrigger;
+    }
 
-      if (rule.recycleTypes.length === 0) {
-        bidRuleListError.textContent = `第 ${bidRules.indexOf(rule) + 1} 条规则缺少适用回收类型。`;
-        return showRuleError(rule, bidScopeTrigger, () => {
-          bidScopeError.textContent = "请至少选择一种适用回收类型。";
-          bidScopeTrigger.classList.add("has-error");
-          bidScopeTrigger.setAttribute("aria-invalid", "true");
-        });
-      }
-
-      const fieldErrors = [
-        [rule.historicalDays, historyDays, historyDaysError, "历史报价统计天数"],
-        [rule.xianyuDays, xianyuDays, xianyuDaysError, "闲鱼报价统计天数"],
-        [rule.minSamples, minSamples, minSamplesError, "最少有效样本数"]
-      ];
-      for (const [value, input, errorElement, label] of fieldErrors) {
-        if (readPositiveIntegerValue(value) === null) {
-          bidRuleListError.textContent = `第 ${bidRules.indexOf(rule) + 1} 条规则的价格参数不完整。`;
-          return showRuleError(rule, input, () => {
-            errorElement.textContent = `${label}请输入大于 0 的整数。`;
-            input.closest(".input-suffix").classList.add("has-error");
-            input.setAttribute("aria-invalid", "true");
-          });
-        }
+    const fieldErrors = [
+      [bidRule.historicalDays, historyDays, historyDaysError, "历史报价统计天数"],
+      [bidRule.xianyuDays, xianyuDays, xianyuDaysError, "闲鱼报价统计天数"],
+      [bidRule.minSamples, minSamples, minSamplesError, "最少有效样本数"]
+    ];
+    for (const [value, input, errorElement, label] of fieldErrors) {
+      if (readPositiveIntegerValue(value) === null) {
+        errorElement.textContent = `${label}请输入大于 0 的整数。`;
+        input.closest(".input-suffix").classList.add("has-error");
+        input.setAttribute("aria-invalid", "true");
+        return input;
       }
     }
 
@@ -511,7 +331,7 @@
       rounds.classList.remove("has-error");
     }
 
-    const firstBidError = validateBidRules();
+    const firstBidError = validateBidRule();
     if (!firstError && firstBidError) firstError = firstBidError;
 
     if (firstError) {
@@ -525,8 +345,7 @@
 
   function openModal() {
     returnFocus = document.activeElement;
-    savedBidRules = cloneBidRules(bidRules);
-    savedActiveBidRuleId = activeBidRuleId;
+    savedBidRule = cloneBidRule(bidRule);
     modal.hidden = false;
     document.body.style.overflow = "hidden";
     isDirty = false;
@@ -540,10 +359,8 @@
       if (!leave) return;
     }
     if (!force) {
-      bidRules = cloneBidRules(savedBidRules);
-      activeBidRuleId = savedActiveBidRuleId;
-      loadBidRule(activeBidRule());
-      renderBidRuleList();
+      bidRule = cloneBidRule(savedBidRule);
+      loadBidRule();
     }
     modal.hidden = true;
     document.body.style.overflow = "";
@@ -601,43 +418,6 @@
     ) {
       setBidScopePopover(false);
     }
-  });
-
-  addBidRule.addEventListener("click", () => {
-    captureActiveBidRule();
-    const id = `bid-rule-${Date.now()}-${nextBidRuleNumber}`;
-    const rule = {
-      id,
-      name: `提前开标规则 ${nextBidRuleNumber}`,
-      enabled: false,
-      recycleTypes: [],
-      historicalDays: "7",
-      xianyuDays: "7",
-      minSamples: "3"
-    };
-    nextBidRuleNumber += 1;
-    bidRules.push(rule);
-    loadBidRule(rule);
-    isDirty = true;
-    bidRuleListError.textContent = "";
-    window.requestAnimationFrame(() => {
-      bidRuleName.focus();
-      ruleEditor.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  });
-
-  deleteBidRule.addEventListener("click", () => {
-    const rule = activeBidRule();
-    if (!rule) return;
-    const confirmed = window.confirm(`确定删除规则“${rule.name || "未命名规则"}”吗？`);
-    if (!confirmed) return;
-    const index = bidRules.findIndex((item) => item.id === rule.id);
-    bidRules.splice(index, 1);
-    activeBidRuleId = bidRules[Math.max(0, index - 1)]?.id || null;
-    loadBidRule(activeBidRule());
-    renderBidRuleList();
-    isDirty = true;
-    showToast("规则已从当前配置中删除，保存后生效");
   });
 
   typeInputs.forEach((input) => {
@@ -739,16 +519,18 @@
     saveNote.textContent = "正在保存配置并生成操作日志…";
 
     window.setTimeout(() => {
-      captureActiveBidRule();
-      const effectiveRules = bidRules.filter((rule) => rule.enabled && ruleIsComplete(rule));
+      captureBidRule();
       saveButton.disabled = false;
       saveButton.textContent = "保存";
       saveNote.textContent = "配置保存后全局生效，并记录完整操作日志";
-      savedBidRules = cloneBidRules(bidRules);
-      savedActiveBidRuleId = activeBidRuleId;
+      savedBidRule = cloneBidRule(bidRule);
       isDirty = false;
       closeModal(true);
-      showToast(`配置已保存，${effectiveRules.length} 条提前开标规则生效`);
+      showToast(
+        bidRule.enabled
+          ? "配置已保存，提前开标规则已启用"
+          : "配置已保存，提前开标规则已停用"
+      );
     }, 650);
   });
 
@@ -760,6 +542,5 @@
   updateRecycleSummary();
   syncModeCardState();
   syncListingMode();
-  renderBidRuleList();
-  loadBidRule(activeBidRule());
+  loadBidRule();
 })();
