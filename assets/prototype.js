@@ -38,6 +38,7 @@
   const addBidRule = document.getElementById("add-bid-rule");
   const ruleEditor = document.getElementById("rule-editor");
   const ruleEditorTitle = document.getElementById("rule-editor-title");
+  const ruleEditorOrder = document.getElementById("rule-editor-order");
   const deleteBidRule = document.getElementById("delete-bid-rule");
   const ruleEnabled = document.getElementById("rule-enabled");
   const ruleEnabledText = document.getElementById("rule-enabled-text");
@@ -219,6 +220,10 @@
     ruleEditor.hidden = bidRules.length === 0;
     const effectiveCount = bidRules.filter((rule) => rule.enabled && ruleIsComplete(rule)).length;
     bidRuleCount.textContent = `共 ${bidRules.length} 条 · 生效 ${effectiveCount} 条`;
+    const activeIndex = bidRules.findIndex((rule) => rule.id === activeBidRuleId);
+    ruleEditorOrder.textContent = activeIndex >= 0
+      ? `第 ${activeIndex + 1} 条执行 · 编辑当前规则`
+      : "编辑当前规则";
 
     bidRules.forEach((rule, index) => {
       const status = ruleStatus(rule);
@@ -249,14 +254,63 @@
       badge.className = `bid-rule-status ${status.className}`;
       badge.textContent = status.label;
 
+      const orderActions = document.createElement("span");
+      orderActions.className = "bid-rule-order-actions";
+      const moveUp = document.createElement("button");
+      moveUp.type = "button";
+      moveUp.className = "bid-rule-move";
+      moveUp.textContent = "↑";
+      moveUp.disabled = index === 0;
+      moveUp.dataset.ruleId = rule.id;
+      moveUp.dataset.direction = "up";
+      moveUp.setAttribute("aria-label", `上移规则 ${rule.name || index + 1}`);
+      moveUp.title = "上移，提高执行优先级";
+      const moveDown = document.createElement("button");
+      moveDown.type = "button";
+      moveDown.className = "bid-rule-move";
+      moveDown.textContent = "↓";
+      moveDown.disabled = index === bidRules.length - 1;
+      moveDown.dataset.ruleId = rule.id;
+      moveDown.dataset.direction = "down";
+      moveDown.setAttribute("aria-label", `下移规则 ${rule.name || index + 1}`);
+      moveDown.title = "下移，降低执行优先级";
+      moveUp.addEventListener("click", () => moveBidRule(rule.id, -1));
+      moveDown.addEventListener("click", () => moveBidRule(rule.id, 1));
+      orderActions.append(moveUp, moveDown);
+
+      const side = document.createElement("span");
+      side.className = "bid-rule-side";
+      side.append(badge, orderActions);
+
       const edit = document.createElement("span");
       edit.className = "bid-rule-edit";
       edit.textContent = rule.id === activeBidRuleId ? "正在编辑" : "编辑";
 
       select.addEventListener("click", () => selectBidRule(rule.id));
-      item.append(select, badge, edit);
+      item.append(select, side, edit);
       bidRuleList.append(item);
     });
+  }
+
+  function moveBidRule(id, direction) {
+    captureActiveBidRule();
+    const index = bidRules.findIndex((rule) => rule.id === id);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= bidRules.length) return;
+    [bidRules[index], bidRules[targetIndex]] = [bidRules[targetIndex], bidRules[index]];
+    isDirty = true;
+    bidRuleListError.textContent = "";
+    renderBidRuleList();
+    window.requestAnimationFrame(() => {
+      const selector = direction < 0
+        ? `[data-rule-id="${id}"][data-direction="up"]`
+        : `[data-rule-id="${id}"][data-direction="down"]`;
+      const targetButton = bidRuleList.querySelector(selector);
+      (targetButton && !targetButton.disabled
+        ? targetButton
+        : bidRuleList.querySelector(".bid-rule-item.is-active .bid-rule-select"))?.focus();
+    });
+    showToast(`规则已调整为第 ${targetIndex + 1} 条执行`);
   }
 
   function clearBidRuleErrors() {
@@ -397,23 +451,6 @@
             input.setAttribute("aria-invalid", "true");
           });
         }
-      }
-    }
-
-    const typeOwners = new Map();
-    for (const rule of bidRules) {
-      for (const value of rule.recycleTypes) {
-        const owner = typeOwners.get(value);
-        if (owner) {
-          const firstRule = bidRules.find((item) => item.id === owner);
-          bidRuleListError.textContent = `${typeName(value)} 已配置在“${firstRule.name}”，不能重复配置。`;
-          return showRuleError(rule, bidScopeTrigger, () => {
-            bidScopeError.textContent = `该类型已归属“${firstRule.name}”，同一类型只能配置一条规则。`;
-            bidScopeTrigger.classList.add("has-error");
-            bidScopeTrigger.setAttribute("aria-invalid", "true");
-          });
-        }
-        typeOwners.set(value, rule.id);
       }
     }
 
@@ -612,18 +649,6 @@
 
   bidTypeInputs.forEach((input) => {
     input.addEventListener("change", () => {
-      if (input.checked) {
-        const owner = bidRules.find(
-          (rule) => rule.id !== activeBidRuleId && rule.recycleTypes.includes(input.value)
-        );
-        if (owner) {
-          input.checked = false;
-          bidScopeError.textContent = `${typeName(input.value)} 已归属“${owner.name || "其他规则"}”，请先从对应规则中移除。`;
-          bidScopeTrigger.classList.add("has-error");
-          showToast("该回收类型已配置在另一条规则中");
-          return;
-        }
-      }
       isDirty = true;
       bidScopeError.textContent = "";
       bidScopeTrigger.classList.remove("has-error");

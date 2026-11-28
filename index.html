@@ -315,7 +315,7 @@
                       <strong>提前开标规则</strong>
                       <span class="bid-scope">支持多条配置</span>
                     </div>
-                    <p>低于上拍价时按价格对比提前开标。每条规则按适用回收类型独立执行，同一回收类型只能归属一条规则。</p>
+                    <p>低于上拍价时按价格对比提前开标。启用规则按列表从上到下依次判定，首条命中后停止；同一回收类型可配置多条规则。</p>
                   </div>
                   <button class="secondary-button add-rule-button" id="add-bid-rule" type="button">＋ 新增规则</button>
                 </div>
@@ -325,7 +325,7 @@
                     <strong>已配置规则</strong>
                     <span id="bid-rule-count">共 1 条 · 启用 1 条</span>
                   </div>
-                  <small>同一回收类型只允许配置在一条规则中；新增规则后可分别启用或停用。</small>
+                  <small>使用 ↑ ↓ 调整执行顺序；每条规则独立启停，数据不足时继续判断下一条。</small>
                 </div>
                 <div class="bid-rule-list" id="bid-rule-list" aria-label="提前开标规则列表"></div>
                 <div class="bid-rule-empty" id="bid-rule-empty" hidden>
@@ -337,7 +337,7 @@
                 <div class="rule-editor" id="rule-editor">
                   <div class="rule-editor-head">
                     <div>
-                      <span class="editor-eyebrow">编辑当前规则</span>
+                      <span class="editor-eyebrow" id="rule-editor-order">编辑当前规则</span>
                       <strong id="rule-editor-title">生态渠道价格对比提前开标</strong>
                     </div>
                     <div class="rule-editor-actions">

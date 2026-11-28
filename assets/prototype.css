@@ -875,6 +875,40 @@ th {
   border-color: #ffe58f;
 }
 
+.bid-rule-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bid-rule-order-actions {
+  display: flex;
+  gap: 3px;
+}
+
+.bid-rule-move {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--text-2);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.bid-rule-move:hover:not(:disabled) {
+  color: var(--primary);
+  border-color: #91caff;
+}
+
+.bid-rule-move:disabled {
+  color: #c8c8c8;
+  background: #fafafa;
+  cursor: not-allowed;
+}
+
 .bid-rule-edit {
   color: var(--primary);
   text-align: right;
@@ -1697,7 +1731,7 @@ th {
     gap: 5px;
   }
 
-  .bid-rule-status {
+  .bid-rule-side {
     justify-self: start;
     margin-left: 34px;
   }
