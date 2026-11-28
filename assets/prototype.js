@@ -23,9 +23,26 @@
   const roundsError = document.getElementById("rounds-error");
   const ageInput = document.getElementById("age-days");
   const ageError = document.getElementById("age-error");
-  const autoBid = document.getElementById("auto-bid");
-  const autoBidText = document.getElementById("auto-bid-text");
-  const rulePanel = document.getElementById("rule-panel");
+  const recycleEmpty = document.getElementById("recycle-empty");
+  const saveButton = document.getElementById("save-button");
+  const saveNote = document.getElementById("save-note");
+  const priceError = document.getElementById("price-error");
+  const minCost = document.getElementById("min-cost");
+  const maxCost = document.getElementById("max-cost");
+  const toast = document.getElementById("toast");
+
+  const bidRuleList = document.getElementById("bid-rule-list");
+  const bidRuleCount = document.getElementById("bid-rule-count");
+  const bidRuleEmpty = document.getElementById("bid-rule-empty");
+  const bidRuleListError = document.getElementById("bid-rule-list-error");
+  const addBidRule = document.getElementById("add-bid-rule");
+  const ruleEditor = document.getElementById("rule-editor");
+  const ruleEditorTitle = document.getElementById("rule-editor-title");
+  const deleteBidRule = document.getElementById("delete-bid-rule");
+  const ruleEnabled = document.getElementById("rule-enabled");
+  const ruleEnabledText = document.getElementById("rule-enabled-text");
+  const bidRuleName = document.getElementById("bid-rule-name");
+  const bidRuleNameError = document.getElementById("bid-rule-name-error");
   const bidScopeTrigger = document.getElementById("bid-scope-trigger");
   const bidScopeOptions = document.getElementById("bid-scope-options");
   const bidScopeSummary = document.getElementById("bid-scope-summary");
@@ -43,22 +60,35 @@
   const historyDaysFormula = document.getElementById("history-days-formula");
   const xianyuDaysFormula = document.getElementById("xianyu-days-formula");
   const minSamplesFormula = document.getElementById("min-samples-formula");
-  const recycleEmpty = document.getElementById("recycle-empty");
-  const saveButton = document.getElementById("save-button");
-  const saveNote = document.getElementById("save-note");
-  const priceError = document.getElementById("price-error");
-  const minCost = document.getElementById("min-cost");
-  const maxCost = document.getElementById("max-cost");
-  const toast = document.getElementById("toast");
+
   let toastTimer = 0;
   let returnFocus = null;
   let isDirty = false;
+  let nextBidRuleNumber = 2;
+  let savedBidRules = [];
+  let savedActiveBidRuleId = null;
+  let bidRules = [
+    {
+      id: "bid-rule-eco-channel",
+      name: "生态渠道价格对比提前开标",
+      enabled: true,
+      recycleTypes: ["ECO_CHANNEL"],
+      historicalDays: "7",
+      xianyuDays: "7",
+      minSamples: "3"
+    }
+  ];
+  let activeBidRuleId = bidRules[0].id;
+
+  function cloneBidRules(rules) {
+    return rules.map((rule) => ({ ...rule, recycleTypes: [...rule.recycleTypes] }));
+  }
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
     toast.textContent = message;
     toast.classList.add("is-visible");
-    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2200);
+    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2400);
   }
 
   function selectedTypes() {
@@ -66,7 +96,40 @@
   }
 
   function selectedBidTypes() {
-    return bidTypeInputs.filter((input) => input.checked);
+    return bidTypeInputs.filter((input) => input.checked).map((input) => input.value);
+  }
+
+  function activeBidRule() {
+    return bidRules.find((rule) => rule.id === activeBidRuleId) || null;
+  }
+
+  function typeName(value) {
+    const input = bidTypeInputs.find((item) => item.value === value);
+    return input?.closest("label").querySelector("span").textContent || value;
+  }
+
+  function readPositiveIntegerValue(value) {
+    const number = Number(value);
+    return Number.isInteger(number) && number > 0 ? number : null;
+  }
+
+  function ruleIsComplete(rule) {
+    return Boolean(
+      rule.name.trim() &&
+      rule.recycleTypes.length &&
+      readPositiveIntegerValue(rule.historicalDays) !== null &&
+      readPositiveIntegerValue(rule.xianyuDays) !== null &&
+      readPositiveIntegerValue(rule.minSamples) !== null
+    );
+  }
+
+  function ruleStatus(rule) {
+    if (!ruleIsComplete(rule)) {
+      return { label: "待完善", className: "is-incomplete" };
+    }
+    return rule.enabled
+      ? { label: "已启用", className: "is-enabled" }
+      : { label: "已停用", className: "is-disabled" };
   }
 
   function setPopover(open) {
@@ -100,23 +163,18 @@
       return;
     }
 
-    selected.forEach((input) => {
+    selected.forEach((value) => {
       const chip = document.createElement("span");
       chip.className = "scope-chip";
-      chip.textContent = input.closest("label").querySelector("span").textContent;
+      chip.textContent = typeName(value);
       bidScopeSummary.append(chip);
     });
   }
 
-  function readPositiveInteger(input) {
-    const value = Number(input.value);
-    return Number.isInteger(value) && value > 0 ? value : null;
-  }
-
   function syncBidFormula() {
-    const configuredHistoryDays = readPositiveInteger(historyDays);
-    const configuredXianyuDays = readPositiveInteger(xianyuDays);
-    const configuredMinSamples = readPositiveInteger(minSamples);
+    const configuredHistoryDays = readPositiveIntegerValue(historyDays.value);
+    const configuredXianyuDays = readPositiveIntegerValue(xianyuDays.value);
+    const configuredMinSamples = readPositiveIntegerValue(minSamples.value);
     const values = [
       [historyDaysRule, configuredHistoryDays],
       [xianyuDaysRule, configuredXianyuDays],
@@ -128,6 +186,140 @@
     values.forEach(([element, value]) => {
       element.textContent = value ?? "—";
     });
+  }
+
+  function syncRuleEnabledText() {
+    ruleEnabledText.textContent = ruleEnabled.checked ? "已启用" : "已停用";
+  }
+
+  function captureActiveBidRule() {
+    const rule = activeBidRule();
+    if (!rule) return;
+    rule.name = bidRuleName.value;
+    rule.enabled = ruleEnabled.checked;
+    rule.recycleTypes = selectedBidTypes();
+    rule.historicalDays = historyDays.value;
+    rule.xianyuDays = xianyuDays.value;
+    rule.minSamples = minSamples.value;
+  }
+
+  function buildRuleSummary(rule) {
+    const typeSummary = rule.recycleTypes.length
+      ? rule.recycleTypes.map(typeName).join("、")
+      : "未选择适用类型";
+    const history = readPositiveIntegerValue(rule.historicalDays) ?? "—";
+    const xianyu = readPositiveIntegerValue(rule.xianyuDays) ?? "—";
+    const samples = readPositiveIntegerValue(rule.minSamples) ?? "—";
+    return `${typeSummary} · 历史近 ${history} 天 · 闲鱼近 ${xianyu} 天且 ≥${samples} 单`;
+  }
+
+  function renderBidRuleList() {
+    bidRuleList.replaceChildren();
+    bidRuleEmpty.hidden = bidRules.length > 0;
+    ruleEditor.hidden = bidRules.length === 0;
+    const effectiveCount = bidRules.filter((rule) => rule.enabled && ruleIsComplete(rule)).length;
+    bidRuleCount.textContent = `共 ${bidRules.length} 条 · 生效 ${effectiveCount} 条`;
+
+    bidRules.forEach((rule, index) => {
+      const status = ruleStatus(rule);
+      const item = document.createElement("div");
+      item.className = "bid-rule-item";
+      item.classList.toggle("is-active", rule.id === activeBidRuleId);
+
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "bid-rule-select";
+      select.setAttribute("aria-current", rule.id === activeBidRuleId ? "true" : "false");
+      select.setAttribute("aria-label", `编辑规则 ${rule.name || `规则 ${index + 1}`}`);
+
+      const order = document.createElement("span");
+      order.className = "bid-rule-order";
+      order.textContent = String(index + 1).padStart(2, "0");
+
+      const copy = document.createElement("span");
+      copy.className = "bid-rule-copy";
+      const name = document.createElement("strong");
+      name.textContent = rule.name.trim() || `未命名规则 ${index + 1}`;
+      const meta = document.createElement("small");
+      meta.textContent = buildRuleSummary(rule);
+      copy.append(name, meta);
+      select.append(order, copy);
+
+      const badge = document.createElement("span");
+      badge.className = `bid-rule-status ${status.className}`;
+      badge.textContent = status.label;
+
+      const edit = document.createElement("span");
+      edit.className = "bid-rule-edit";
+      edit.textContent = rule.id === activeBidRuleId ? "正在编辑" : "编辑";
+
+      select.addEventListener("click", () => selectBidRule(rule.id));
+      item.append(select, badge, edit);
+      bidRuleList.append(item);
+    });
+  }
+
+  function clearBidRuleErrors() {
+    bidRuleNameError.textContent = "";
+    bidRuleName.classList.remove("has-error");
+    bidRuleName.removeAttribute("aria-invalid");
+    bidScopeError.textContent = "";
+    bidScopeTrigger.classList.remove("has-error");
+    bidScopeTrigger.removeAttribute("aria-invalid");
+    [historyDays, xianyuDays, minSamples].forEach(clearBidNumberError);
+  }
+
+  function loadBidRule(rule) {
+    if (!rule) {
+      activeBidRuleId = null;
+      ruleEditor.hidden = true;
+      return;
+    }
+    activeBidRuleId = rule.id;
+    ruleEditor.hidden = false;
+    ruleEditorTitle.textContent = rule.name.trim() || "未命名规则";
+    bidRuleName.value = rule.name;
+    ruleEnabled.checked = rule.enabled;
+    bidTypeInputs.forEach((input) => {
+      input.checked = rule.recycleTypes.includes(input.value);
+    });
+    historyDays.value = rule.historicalDays;
+    xianyuDays.value = rule.xianyuDays;
+    minSamples.value = rule.minSamples;
+    clearBidRuleErrors();
+    updateBidScopeSummary();
+    syncBidFormula();
+    syncRuleEnabledText();
+    renderBidRuleList();
+  }
+
+  function selectBidRule(id) {
+    if (id === activeBidRuleId) return;
+    captureActiveBidRule();
+    const rule = bidRules.find((item) => item.id === id);
+    loadBidRule(rule);
+  }
+
+  function clearBidNumberError(input) {
+    input.closest(".input-suffix").classList.remove("has-error");
+    input.removeAttribute("aria-invalid");
+    const error = {
+      "history-days": historyDaysError,
+      "xianyu-days": xianyuDaysError,
+      "min-samples": minSamplesError
+    }[input.id];
+    if (error) error.textContent = "";
+  }
+
+  function updateRuleFromEditor({ updateFormula = false } = {}) {
+    captureActiveBidRule();
+    const rule = activeBidRule();
+    if (rule) {
+      ruleEditorTitle.textContent = rule.name.trim() || "未命名规则";
+    }
+    if (updateFormula) syncBidFormula();
+    syncRuleEnabledText();
+    renderBidRuleList();
   }
 
   function selectedListingMode() {
@@ -149,29 +341,8 @@
     modeAge.closest(".mode-option").classList.toggle("is-selected", modeAge.checked);
   }
 
-  function syncAutoBid() {
-    autoBidText.textContent = autoBid.checked ? "已开启" : "未开启";
-    rulePanel.hidden = !autoBid.checked;
-    if (!autoBid.checked) {
-      bidScopeError.textContent = "";
-      bidScopeTrigger.classList.remove("has-error");
-      [historyDays, xianyuDays, minSamples].forEach(clearBidNumberError);
-    }
-  }
-
-  function clearBidNumberError(input) {
-    input.closest(".input-suffix").classList.remove("has-error");
-    input.removeAttribute("aria-invalid");
-    const error = {
-      "history-days": historyDaysError,
-      "xianyu-days": xianyuDaysError,
-      "min-samples": minSamplesError
-    }[input.id];
-    if (error) error.textContent = "";
-  }
-
   function validatePositiveInteger(input, errorElement, label) {
-    if (readPositiveInteger(input) === null) {
+    if (readPositiveIntegerValue(input.value) === null) {
       errorElement.textContent = `${label}请输入大于 0 的整数。`;
       input.closest(".input-suffix").classList.add("has-error");
       input.setAttribute("aria-invalid", "true");
@@ -183,27 +354,70 @@
     return null;
   }
 
-  function validateAutoBid() {
-    if (!autoBid.checked) return null;
-    let firstBidError = null;
+  function showRuleError(rule, errorTarget, messageSetter) {
+    loadBidRule(rule);
+    messageSetter();
+    return errorTarget;
+  }
 
-    if (selectedBidTypes().length === 0) {
-      bidScopeError.textContent = "请至少选择一种适用回收类型。";
-      bidScopeTrigger.classList.add("has-error");
-      bidScopeTrigger.setAttribute("aria-invalid", "true");
-      firstBidError = bidScopeTrigger;
-    } else {
-      bidScopeError.textContent = "";
-      bidScopeTrigger.classList.remove("has-error");
-      bidScopeTrigger.removeAttribute("aria-invalid");
+  function validateBidRules() {
+    captureActiveBidRule();
+    bidRuleListError.textContent = "";
+
+    for (const rule of bidRules) {
+      if (!rule.name.trim()) {
+        bidRuleListError.textContent = `第 ${bidRules.indexOf(rule) + 1} 条规则缺少规则名称。`;
+        return showRuleError(rule, bidRuleName, () => {
+          bidRuleNameError.textContent = "请输入规则名称。";
+          bidRuleName.classList.add("has-error");
+          bidRuleName.setAttribute("aria-invalid", "true");
+        });
+      }
+
+      if (rule.recycleTypes.length === 0) {
+        bidRuleListError.textContent = `第 ${bidRules.indexOf(rule) + 1} 条规则缺少适用回收类型。`;
+        return showRuleError(rule, bidScopeTrigger, () => {
+          bidScopeError.textContent = "请至少选择一种适用回收类型。";
+          bidScopeTrigger.classList.add("has-error");
+          bidScopeTrigger.setAttribute("aria-invalid", "true");
+        });
+      }
+
+      const fieldErrors = [
+        [rule.historicalDays, historyDays, historyDaysError, "历史报价统计天数"],
+        [rule.xianyuDays, xianyuDays, xianyuDaysError, "闲鱼报价统计天数"],
+        [rule.minSamples, minSamples, minSamplesError, "最少有效样本数"]
+      ];
+      for (const [value, input, errorElement, label] of fieldErrors) {
+        if (readPositiveIntegerValue(value) === null) {
+          bidRuleListError.textContent = `第 ${bidRules.indexOf(rule) + 1} 条规则的价格参数不完整。`;
+          return showRuleError(rule, input, () => {
+            errorElement.textContent = `${label}请输入大于 0 的整数。`;
+            input.closest(".input-suffix").classList.add("has-error");
+            input.setAttribute("aria-invalid", "true");
+          });
+        }
+      }
     }
 
-    const fieldErrors = [
-      validatePositiveInteger(historyDays, historyDaysError, "历史报价统计天数"),
-      validatePositiveInteger(xianyuDays, xianyuDaysError, "闲鱼报价统计天数"),
-      validatePositiveInteger(minSamples, minSamplesError, "最少有效样本数")
-    ].filter(Boolean);
-    return firstBidError || fieldErrors[0] || null;
+    const typeOwners = new Map();
+    for (const rule of bidRules) {
+      for (const value of rule.recycleTypes) {
+        const owner = typeOwners.get(value);
+        if (owner) {
+          const firstRule = bidRules.find((item) => item.id === owner);
+          bidRuleListError.textContent = `${typeName(value)} 已配置在“${firstRule.name}”，不能重复配置。`;
+          return showRuleError(rule, bidScopeTrigger, () => {
+            bidScopeError.textContent = `该类型已归属“${firstRule.name}”，同一类型只能配置一条规则。`;
+            bidScopeTrigger.classList.add("has-error");
+            bidScopeTrigger.setAttribute("aria-invalid", "true");
+          });
+        }
+        typeOwners.set(value, rule.id);
+      }
+    }
+
+    return null;
   }
 
   function validate() {
@@ -221,7 +435,7 @@
     const min = Number(minCost.value);
     const max = Number(maxCost.value);
     if (minCost.value !== "" && maxCost.value !== "" && min > max) {
-      priceError.textContent = "综合成本最低价不能大于最高价。";
+      priceError.textContent = "综合成本最低价不能高于最高价。";
       minCost.classList.add("has-error");
       maxCost.classList.add("has-error");
       if (!firstError) firstError = minCost;
@@ -260,7 +474,7 @@
       rounds.classList.remove("has-error");
     }
 
-    const firstBidError = validateAutoBid();
+    const firstBidError = validateBidRules();
     if (!firstError && firstBidError) firstError = firstBidError;
 
     if (firstError) {
@@ -274,6 +488,8 @@
 
   function openModal() {
     returnFocus = document.activeElement;
+    savedBidRules = cloneBidRules(bidRules);
+    savedActiveBidRuleId = activeBidRuleId;
     modal.hidden = false;
     document.body.style.overflow = "hidden";
     isDirty = false;
@@ -285,6 +501,12 @@
     if (!force && isDirty) {
       const leave = window.confirm("当前配置尚未保存，确定关闭吗？");
       if (!leave) return;
+    }
+    if (!force) {
+      bidRules = cloneBidRules(savedBidRules);
+      activeBidRuleId = savedActiveBidRuleId;
+      loadBidRule(activeBidRule());
+      renderBidRuleList();
     }
     modal.hidden = true;
     document.body.style.overflow = "";
@@ -344,6 +566,43 @@
     }
   });
 
+  addBidRule.addEventListener("click", () => {
+    captureActiveBidRule();
+    const id = `bid-rule-${Date.now()}-${nextBidRuleNumber}`;
+    const rule = {
+      id,
+      name: `提前开标规则 ${nextBidRuleNumber}`,
+      enabled: false,
+      recycleTypes: [],
+      historicalDays: "7",
+      xianyuDays: "7",
+      minSamples: "3"
+    };
+    nextBidRuleNumber += 1;
+    bidRules.push(rule);
+    loadBidRule(rule);
+    isDirty = true;
+    bidRuleListError.textContent = "";
+    window.requestAnimationFrame(() => {
+      bidRuleName.focus();
+      ruleEditor.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+
+  deleteBidRule.addEventListener("click", () => {
+    const rule = activeBidRule();
+    if (!rule) return;
+    const confirmed = window.confirm(`确定删除规则“${rule.name || "未命名规则"}”吗？`);
+    if (!confirmed) return;
+    const index = bidRules.findIndex((item) => item.id === rule.id);
+    bidRules.splice(index, 1);
+    activeBidRuleId = bidRules[Math.max(0, index - 1)]?.id || null;
+    loadBidRule(activeBidRule());
+    renderBidRuleList();
+    isDirty = true;
+    showToast("规则已从当前配置中删除，保存后生效");
+  });
+
   typeInputs.forEach((input) => {
     input.addEventListener("change", () => {
       isDirty = true;
@@ -353,11 +612,24 @@
 
   bidTypeInputs.forEach((input) => {
     input.addEventListener("change", () => {
+      if (input.checked) {
+        const owner = bidRules.find(
+          (rule) => rule.id !== activeBidRuleId && rule.recycleTypes.includes(input.value)
+        );
+        if (owner) {
+          input.checked = false;
+          bidScopeError.textContent = `${typeName(input.value)} 已归属“${owner.name || "其他规则"}”，请先从对应规则中移除。`;
+          bidScopeTrigger.classList.add("has-error");
+          showToast("该回收类型已配置在另一条规则中");
+          return;
+        }
+      }
       isDirty = true;
-      updateBidScopeSummary();
       bidScopeError.textContent = "";
       bidScopeTrigger.classList.remove("has-error");
       bidScopeTrigger.removeAttribute("aria-invalid");
+      updateRuleFromEditor();
+      updateBidScopeSummary();
     });
   });
 
@@ -369,19 +641,24 @@
     });
   });
 
-  autoBid.addEventListener("change", () => {
+  ruleEnabled.addEventListener("change", () => {
     isDirty = true;
-    syncAutoBid();
-    if (autoBid.checked) {
-      window.requestAnimationFrame(() => historyDays.focus());
-    }
+    updateRuleFromEditor();
+  });
+
+  bidRuleName.addEventListener("input", () => {
+    isDirty = true;
+    bidRuleNameError.textContent = "";
+    bidRuleName.classList.remove("has-error");
+    bidRuleName.removeAttribute("aria-invalid");
+    updateRuleFromEditor();
   });
 
   [historyDays, xianyuDays, minSamples].forEach((input) => {
     input.addEventListener("input", () => {
       isDirty = true;
       clearBidNumberError(input);
-      syncBidFormula();
+      updateRuleFromEditor({ updateFormula: true });
     });
   });
 
@@ -419,6 +696,7 @@
       event.target !== maxCost &&
       event.target !== startTime &&
       event.target !== rounds &&
+      event.target !== bidRuleName &&
       event.target !== historyDays &&
       event.target !== xianyuDays &&
       event.target !== minSamples
@@ -436,12 +714,16 @@
     saveNote.textContent = "正在保存配置并生成操作日志…";
 
     window.setTimeout(() => {
+      captureActiveBidRule();
+      const effectiveRules = bidRules.filter((rule) => rule.enabled && ruleIsComplete(rule));
       saveButton.disabled = false;
       saveButton.textContent = "保存";
       saveNote.textContent = "配置保存后全局生效，并记录完整操作日志";
+      savedBidRules = cloneBidRules(bidRules);
+      savedActiveBidRuleId = activeBidRuleId;
       isDirty = false;
       closeModal(true);
-      showToast("配置已保存并生效，开标规则快照已记录");
+      showToast(`配置已保存，${effectiveRules.length} 条提前开标规则生效`);
     }, 650);
   });
 
@@ -451,9 +733,8 @@
   });
 
   updateRecycleSummary();
-  updateBidScopeSummary();
   syncModeCardState();
   syncListingMode();
-  syncAutoBid();
-  syncBidFormula();
+  renderBidRuleList();
+  loadBidRule(activeBidRule());
 })();
