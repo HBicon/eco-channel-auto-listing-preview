@@ -261,7 +261,7 @@
     }
 
     const fieldErrors = [
-      [bidRule.historicalDays, historyDays, historyDaysError, "历史报价统计天数"],
+      [bidRule.historicalDays, historyDays, historyDaysError, "暗拍历史报价统计天数"],
       [bidRule.xianyuDays, xianyuDays, xianyuDaysError, "闲鱼报价统计天数"],
       [bidRule.minSamples, minSamples, minSamplesError, "最少有效样本数"]
     ];

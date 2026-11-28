@@ -407,18 +407,18 @@
                       <span>严格大于 · 条件同时满足</span>
                     </div>
                     <ol class="rule-list">
-                      <li><span>01</span><p>当前销售途径的最高有效买家报价，严格大于平台内其他销售途径近 <b id="history-days-rule">7</b> 天历史未成交的最高有效报价。</p></li>
+                      <li><span>01</span><p>同一订单近 <b id="history-days-rule">7</b> 天暗拍上架未成交的最高报价。</p></li>
                       <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 <b id="xianyu-days-rule">7</b> 日闲鱼有效报价均价。</p></li>
                       <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 <b id="min-samples-rule">3</b> 个，并按去重订单统计。</p></li>
                     </ol>
                     <div class="rule-params" aria-label="价格对比参数">
                       <label class="history-param" for="history-days">
-                        <span>其他销售途径历史报价窗口</span>
+                        <span>暗拍历史报价窗口</span>
                         <span class="input-suffix">
                           <input id="history-days" name="historicalLookbackDays" type="number" min="1" step="1" value="7" inputmode="numeric" aria-describedby="history-days-help history-days-error" />
                           <span>天内</span>
                         </span>
-                        <small id="history-days-help">统计最终未成交的最高有效报价 H</small>
+                        <small id="history-days-help">统计同一订单暗拍上架未成交的最高报价 H</small>
                         <em class="field-help error" id="history-days-error" role="alert"></em>
                       </label>
                       <div class="xianyu-param-group">
@@ -452,7 +452,7 @@
                     <div class="formula" aria-label="自动开标公式">
                       <span>当前最高有效报价 Q</span>
                       <b>&gt;</b>
-                      <span>平台内其他销售途径近 <b id="history-days-formula">7</b> 天历史未成交最高价 H</span>
+                      <span>同一订单近 <b id="history-days-formula">7</b> 天暗拍上架未成交最高价 H</span>
                       <i>且</i>
                       <span>Q</span>
                       <b>&gt;</b>
@@ -462,7 +462,7 @@
                       <b>≥</b>
                       <span id="min-samples-formula">3</span>
                     </div>
-                    <p class="rule-note">当前销售途径和当前上架记录不参与历史最高报价比较；价格相等不触发；任一项数据缺失或样本不足时不自动开标。统计周期均按正整数天数配置。</p>
+                    <p class="rule-note">当前销售途径和当前上架记录不参与暗拍历史最高报价比较；价格相等不触发；任一项数据缺失或样本不足时不自动开标。统计周期均按正整数天数配置。</p>
                   </div>
                 </div>
               </div>
