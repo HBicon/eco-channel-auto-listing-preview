@@ -26,7 +26,23 @@
   const autoBid = document.getElementById("auto-bid");
   const autoBidText = document.getElementById("auto-bid-text");
   const rulePanel = document.getElementById("rule-panel");
-  const bidScopeList = document.getElementById("bid-scope-list");
+  const bidScopeTrigger = document.getElementById("bid-scope-trigger");
+  const bidScopeOptions = document.getElementById("bid-scope-options");
+  const bidScopeSummary = document.getElementById("bid-scope-summary");
+  const bidScopeError = document.getElementById("bid-scope-error");
+  const bidTypeInputs = [...document.querySelectorAll('input[name="bidRecycleType"]')];
+  const historyDays = document.getElementById("history-days");
+  const xianyuDays = document.getElementById("xianyu-days");
+  const minSamples = document.getElementById("min-samples");
+  const historyDaysError = document.getElementById("history-days-error");
+  const xianyuDaysError = document.getElementById("xianyu-days-error");
+  const minSamplesError = document.getElementById("min-samples-error");
+  const historyDaysRule = document.getElementById("history-days-rule");
+  const xianyuDaysRule = document.getElementById("xianyu-days-rule");
+  const minSamplesRule = document.getElementById("min-samples-rule");
+  const historyDaysFormula = document.getElementById("history-days-formula");
+  const xianyuDaysFormula = document.getElementById("xianyu-days-formula");
+  const minSamplesFormula = document.getElementById("min-samples-formula");
   const recycleEmpty = document.getElementById("recycle-empty");
   const saveButton = document.getElementById("save-button");
   const saveNote = document.getElementById("save-note");
@@ -49,9 +65,18 @@
     return typeInputs.filter((input) => input.checked);
   }
 
+  function selectedBidTypes() {
+    return bidTypeInputs.filter((input) => input.checked);
+  }
+
   function setPopover(open) {
     options.hidden = !open;
     trigger.setAttribute("aria-expanded", String(open));
+  }
+
+  function setBidScopePopover(open) {
+    bidScopeOptions.hidden = !open;
+    bidScopeTrigger.setAttribute("aria-expanded", String(open));
   }
 
   function updateRecycleSummary() {
@@ -62,16 +87,16 @@
     summary.classList.toggle("placeholder", selected.length === 0);
     recycleEmpty.hidden = selected.length > 0;
     trigger.classList.toggle("has-error", selected.length === 0 && form.dataset.submitted === "true");
-    syncBidScope(selected);
   }
 
-  function syncBidScope(selected = selectedTypes()) {
-    bidScopeList.replaceChildren();
+  function updateBidScopeSummary() {
+    const selected = selectedBidTypes();
+    bidScopeSummary.replaceChildren();
     if (selected.length === 0) {
       const placeholder = document.createElement("span");
       placeholder.className = "scope-placeholder";
-      placeholder.textContent = "跟随上方已选回收类型";
-      bidScopeList.append(placeholder);
+      placeholder.textContent = "请选择适用回收类型";
+      bidScopeSummary.append(placeholder);
       return;
     }
 
@@ -79,7 +104,29 @@
       const chip = document.createElement("span");
       chip.className = "scope-chip";
       chip.textContent = input.closest("label").querySelector("span").textContent;
-      bidScopeList.append(chip);
+      bidScopeSummary.append(chip);
+    });
+  }
+
+  function readPositiveInteger(input) {
+    const value = Number(input.value);
+    return Number.isInteger(value) && value > 0 ? value : null;
+  }
+
+  function syncBidFormula() {
+    const configuredHistoryDays = readPositiveInteger(historyDays);
+    const configuredXianyuDays = readPositiveInteger(xianyuDays);
+    const configuredMinSamples = readPositiveInteger(minSamples);
+    const values = [
+      [historyDaysRule, configuredHistoryDays],
+      [xianyuDaysRule, configuredXianyuDays],
+      [minSamplesRule, configuredMinSamples],
+      [historyDaysFormula, configuredHistoryDays],
+      [xianyuDaysFormula, configuredXianyuDays],
+      [minSamplesFormula, configuredMinSamples]
+    ];
+    values.forEach(([element, value]) => {
+      element.textContent = value ?? "—";
     });
   }
 
@@ -105,6 +152,58 @@
   function syncAutoBid() {
     autoBidText.textContent = autoBid.checked ? "已开启" : "未开启";
     rulePanel.hidden = !autoBid.checked;
+    if (!autoBid.checked) {
+      bidScopeError.textContent = "";
+      bidScopeTrigger.classList.remove("has-error");
+      [historyDays, xianyuDays, minSamples].forEach(clearBidNumberError);
+    }
+  }
+
+  function clearBidNumberError(input) {
+    input.closest(".input-suffix").classList.remove("has-error");
+    input.removeAttribute("aria-invalid");
+    const error = {
+      "history-days": historyDaysError,
+      "xianyu-days": xianyuDaysError,
+      "min-samples": minSamplesError
+    }[input.id];
+    if (error) error.textContent = "";
+  }
+
+  function validatePositiveInteger(input, errorElement, label) {
+    if (readPositiveInteger(input) === null) {
+      errorElement.textContent = `${label}请输入大于 0 的整数。`;
+      input.closest(".input-suffix").classList.add("has-error");
+      input.setAttribute("aria-invalid", "true");
+      return input;
+    }
+    errorElement.textContent = "";
+    input.closest(".input-suffix").classList.remove("has-error");
+    input.removeAttribute("aria-invalid");
+    return null;
+  }
+
+  function validateAutoBid() {
+    if (!autoBid.checked) return null;
+    let firstBidError = null;
+
+    if (selectedBidTypes().length === 0) {
+      bidScopeError.textContent = "请至少选择一种适用回收类型。";
+      bidScopeTrigger.classList.add("has-error");
+      bidScopeTrigger.setAttribute("aria-invalid", "true");
+      firstBidError = bidScopeTrigger;
+    } else {
+      bidScopeError.textContent = "";
+      bidScopeTrigger.classList.remove("has-error");
+      bidScopeTrigger.removeAttribute("aria-invalid");
+    }
+
+    const fieldErrors = [
+      validatePositiveInteger(historyDays, historyDaysError, "历史报价统计天数"),
+      validatePositiveInteger(xianyuDays, xianyuDaysError, "闲鱼报价统计天数"),
+      validatePositiveInteger(minSamples, minSamplesError, "最少有效样本数")
+    ].filter(Boolean);
+    return firstBidError || fieldErrors[0] || null;
   }
 
   function validate() {
@@ -161,6 +260,9 @@
       rounds.classList.remove("has-error");
     }
 
+    const firstBidError = validateAutoBid();
+    if (!firstError && firstBidError) firstError = firstBidError;
+
     if (firstError) {
       firstError.focus();
       firstError.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -187,6 +289,7 @@
     modal.hidden = true;
     document.body.style.overflow = "";
     setPopover(false);
+    setBidScopePopover(false);
     if (returnFocus && returnFocus.isConnected) returnFocus.focus();
   }
 
@@ -194,6 +297,7 @@
     if (event.key === "Escape") {
       event.preventDefault();
       setPopover(false);
+      setBidScopePopover(false);
       closeModal();
       return;
     }
@@ -223,9 +327,20 @@
     setPopover(options.hidden);
   });
 
+  bidScopeTrigger.addEventListener("click", () => {
+    setBidScopePopover(bidScopeOptions.hidden);
+  });
+
   document.addEventListener("click", (event) => {
     if (!options.hidden && !options.contains(event.target) && !trigger.contains(event.target)) {
       setPopover(false);
+    }
+    if (
+      !bidScopeOptions.hidden &&
+      !bidScopeOptions.contains(event.target) &&
+      !bidScopeTrigger.contains(event.target)
+    ) {
+      setBidScopePopover(false);
     }
   });
 
@@ -233,6 +348,16 @@
     input.addEventListener("change", () => {
       isDirty = true;
       updateRecycleSummary();
+    });
+  });
+
+  bidTypeInputs.forEach((input) => {
+    input.addEventListener("change", () => {
+      isDirty = true;
+      updateBidScopeSummary();
+      bidScopeError.textContent = "";
+      bidScopeTrigger.classList.remove("has-error");
+      bidScopeTrigger.removeAttribute("aria-invalid");
     });
   });
 
@@ -247,6 +372,17 @@
   autoBid.addEventListener("change", () => {
     isDirty = true;
     syncAutoBid();
+    if (autoBid.checked) {
+      window.requestAnimationFrame(() => historyDays.focus());
+    }
+  });
+
+  [historyDays, xianyuDays, minSamples].forEach((input) => {
+    input.addEventListener("input", () => {
+      isDirty = true;
+      clearBidNumberError(input);
+      syncBidFormula();
+    });
   });
 
   ageInput.addEventListener("input", () => {
@@ -282,7 +418,10 @@
       event.target !== minCost &&
       event.target !== maxCost &&
       event.target !== startTime &&
-      event.target !== rounds
+      event.target !== rounds &&
+      event.target !== historyDays &&
+      event.target !== xianyuDays &&
+      event.target !== minSamples
     ) {
       isDirty = true;
     }
@@ -299,10 +438,10 @@
     window.setTimeout(() => {
       saveButton.disabled = false;
       saveButton.textContent = "保存";
-      saveNote.textContent = "配置保存后全局生效";
+      saveNote.textContent = "配置保存后全局生效，并记录完整操作日志";
       isDirty = false;
       closeModal(true);
-      showToast("配置已保存并生效");
+      showToast("配置已保存并生效，开标规则快照已记录");
     }, 650);
   });
 
@@ -312,7 +451,9 @@
   });
 
   updateRecycleSummary();
+  updateBidScopeSummary();
   syncModeCardState();
   syncListingMode();
   syncAutoBid();
+  syncBidFormula();
 })();

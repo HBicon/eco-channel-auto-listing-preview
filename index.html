@@ -9,6 +9,7 @@
       content="严选自动上架配置支持生态-生态渠道自动上架与自动开标的交互评审原型"
     />
     <title>严选自动上架配置｜生态渠道扩展</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./assets/admin-shell.css" />
     <link rel="stylesheet" href="./assets/prototype.css" />
   </head>
@@ -311,13 +312,13 @@
                   <div>
                     <div class="bid-title-line">
                       <span class="new-badge">新增</span>
-                      <strong>按价格对比开标</strong>
-                      <span class="bid-scope">策略 v1</span>
+                      <strong>低于上拍价时按价格对比提前开标</strong>
+                      <span class="bid-scope">补充开标策略</span>
                     </div>
                     <p>开启后，买家有效报价更新时实时判断；不依赖上架整点小时槽。</p>
                   </div>
                   <label class="switch">
-                    <input id="auto-bid" name="autoBid" type="checkbox" />
+                    <input id="auto-bid" name="autoBid" type="checkbox" role="switch" aria-label="启用低于上拍价时按价格对比提前开标" />
                     <span aria-hidden="true"></span>
                     <em id="auto-bid-text">未开启</em>
                   </label>
@@ -325,43 +326,122 @@
 
                 <div class="bid-scope-row">
                   <span>适用回收类型</span>
-                  <div class="scope-chips" id="bid-scope-list">
-                    <span class="scope-placeholder">跟随上方已选回收类型</span>
+                  <div class="bid-scope-field">
+                    <button
+                      class="select-like bid-scope-trigger"
+                      id="bid-scope-trigger"
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded="false"
+                      aria-controls="bid-scope-options"
+                      aria-describedby="bid-scope-help bid-scope-error"
+                    >
+                      <span class="scope-chips" id="bid-scope-summary">
+                        <span class="scope-placeholder">请选择适用回收类型</span>
+                      </span>
+                      <span aria-hidden="true">⌄</span>
+                    </button>
+                    <div
+                      class="select-popover bid-scope-options"
+                      id="bid-scope-options"
+                      role="listbox"
+                      aria-label="开标适用回收类型"
+                      aria-multiselectable="true"
+                      hidden
+                    >
+                      <label class="check-option"><input type="checkbox" name="bidRecycleType" value="ECO_AFTER_SALE" /><span>生态-售后退货</span></label>
+                      <label class="check-option"><input type="checkbox" name="bidRecycleType" value="ECO_PLATFORM_FALLBACK" /><span>生态-平台兜底报价</span></label>
+                      <label class="check-option"><input type="checkbox" name="bidRecycleType" value="ECO_FALLBACK_ROBOT" /><span>生态-兜底机器人</span></label>
+                      <label class="check-option"><input type="checkbox" name="bidRecycleType" value="ECO_CHANNEL" checked /><span>生态-生态渠道</span><em>当前场景</em></label>
+                    </div>
+                    <p class="field-help" id="bid-scope-help">可多选。仅当回收类型同时在上方入选且配置在此时，本策略才生效。</p>
+                    <p class="field-help error" id="bid-scope-error" role="alert"></p>
                   </div>
-                  <small>规则随所选类型执行，后续可扩展按类型独立配置。</small>
                 </div>
 
                 <div class="rule-panel" id="rule-panel" hidden>
+                  <div class="execution-order" aria-label="自动开标执行顺序">
+                    <div class="execution-step">
+                      <span>01</span>
+                      <div><strong>计算上拍价 P</strong><small>沿用上方价格配置</small></div>
+                    </div>
+                    <i aria-hidden="true">→</i>
+                    <div class="execution-step is-primary">
+                      <span>02</span>
+                      <div><strong>按原规则判断 Q &gt; P</strong><small>命中即中标</small></div>
+                    </div>
+                    <i aria-hidden="true">→</i>
+                    <div class="execution-step is-branch">
+                      <span>03</span>
+                      <div><strong>仅未命中时补充判断</strong><small>Q &gt; P 不执行本策略</small></div>
+                    </div>
+                    <i class="execution-down" aria-hidden="true">↓</i>
+                    <div class="execution-step is-substep">
+                      <span>04</span>
+                      <div><strong>Q &lt; P 且价格条件满足</strong><small>按价格对比提前开标</small></div>
+                    </div>
+                  </div>
+                  <p class="execution-note"><strong>执行顺序：</strong>先按原规则判断 Q &gt; 上拍价 P，命中即中标，不进入本策略。未命中时才进入补充判断：仅 Q &lt; P 执行价格对比开标；Q = P 不触发。开标后继续受成交风控约束。</p>
+
                   <div class="rule-panel-head">
                     <strong>开标价格条件</strong>
-                    <span>策略 v1 · 比较口径固定</span>
+                    <span>严格大于 · 条件同时满足</span>
                   </div>
                   <ol class="rule-list">
-                    <li><span>01</span><p>当前销售途径的最高有效买家报价，严格大于同一平台内其他销售途径历史未成交的最高有效报价。</p></li>
-                    <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 7 日闲鱼有效报价均价。</p></li>
-                    <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 3 个，并按去重订单统计。</p></li>
+                    <li><span>01</span><p>当前销售途径的最高有效买家报价，严格大于平台内其他销售途径近 <b id="history-days-rule">7</b> 天历史未成交的最高有效报价。</p></li>
+                    <li><span>02</span><p>当前销售途径的最高有效买家报价，严格大于同 SKU、同市场成色近 <b id="xianyu-days-rule">7</b> 日闲鱼有效报价均价。</p></li>
+                    <li><span>03</span><p>参与闲鱼均价计算的有效报价订单数不少于 <b id="min-samples-rule">3</b> 个，并按去重订单统计。</p></li>
                   </ol>
+                  <div class="rule-params" aria-label="价格对比参数">
+                    <label for="history-days">
+                      <span>其他销售途径历史报价窗口</span>
+                      <span class="input-suffix">
+                        <input id="history-days" name="historicalLookbackDays" type="number" min="1" step="1" value="7" inputmode="numeric" aria-describedby="history-days-help history-days-error" />
+                        <span>天内</span>
+                      </span>
+                      <small id="history-days-help">统计最终未成交的最高有效报价 H</small>
+                      <em class="field-help error" id="history-days-error" role="alert"></em>
+                    </label>
+                    <label for="xianyu-days">
+                      <span>闲鱼报价均价窗口</span>
+                      <span class="input-suffix">
+                        <input id="xianyu-days" name="xianyuLookbackDays" type="number" min="1" step="1" value="7" inputmode="numeric" aria-describedby="xianyu-days-help xianyu-days-error" />
+                        <span>天内</span>
+                      </span>
+                      <small id="xianyu-days-help">统计同 SKU、同市场成色的有效均价 M</small>
+                      <em class="field-help error" id="xianyu-days-error" role="alert"></em>
+                    </label>
+                    <label for="min-samples">
+                      <span>闲鱼最少样本订单数</span>
+                      <span class="input-suffix">
+                        <input id="min-samples" name="minXianyuOrderCount" type="number" min="1" step="1" value="3" inputmode="numeric" aria-describedby="min-samples-help min-samples-error" />
+                        <span>个起</span>
+                      </span>
+                      <small id="min-samples-help">计算均价至少需要的去重有效订单数 N</small>
+                      <em class="field-help error" id="min-samples-error" role="alert"></em>
+                    </label>
+                  </div>
                   <div class="formula" aria-label="自动开标公式">
                     <span>当前最高有效报价 Q</span>
                     <b>&gt;</b>
-                    <span>平台内其他销售途径历史未成交最高价 H</span>
+                    <span>平台内其他销售途径近 <b id="history-days-formula">7</b> 天历史未成交最高价 H</span>
                     <i>且</i>
                     <span>Q</span>
                     <b>&gt;</b>
-                    <span>闲鱼近 7 日均价 M</span>
+                    <span>闲鱼近 <b id="xianyu-days-formula">7</b> 日均价 M</span>
                     <i>且</i>
                     <span>样本数 N</span>
                     <b>≥</b>
-                    <span>3</span>
+                    <span id="min-samples-formula">3</span>
                   </div>
-                  <p class="rule-note">当前销售途径和当前上架记录不参与历史最高报价比较；价格相等不触发；任一项数据缺失时不自动开标。</p>
+                  <p class="rule-note">当前销售途径和当前上架记录不参与历史最高报价比较；价格相等不触发；任一项数据缺失或样本不足时不自动开标。统计周期均按正整数天数配置。</p>
                 </div>
               </div>
             </section>
           </div>
 
           <footer class="dialog-footer">
-            <span class="save-note" id="save-note">配置保存后全局生效</span>
+            <span class="save-note" id="save-note">配置保存后全局生效，并记录完整操作日志</span>
             <div>
               <button class="secondary-button dialog-cancel" id="cancel-button" type="button">取消</button>
               <button class="primary-button" id="save-button" type="submit">保存</button>
