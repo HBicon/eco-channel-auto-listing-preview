@@ -1,5 +1,7 @@
 # 严选自动上架配置扩展方案
 
+> 历史扩展说明：本文用于追溯页面与配置方案。当前最终口径以 [final-product-document.md](./final-product-document.md) 为准。
+
 ## 支持“生态-生态渠道”自动销售
 
 | 字段 | 内容 |

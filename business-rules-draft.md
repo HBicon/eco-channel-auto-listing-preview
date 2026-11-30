@@ -1,5 +1,7 @@
 # 生态-生态渠道自动上架与自动开标业务规则草案
 
+> 历史底稿：本文用于追溯规则形成过程。当前最终口径以 [final-product-document.md](./final-product-document.md) 为准。
+
 ## 文档信息
 
 | 字段 | 内容 |
