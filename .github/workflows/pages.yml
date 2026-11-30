@@ -26,6 +26,9 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
+          cp final-product-document.md _site/
+          cp business-rules-draft.md _site/
+          cp configuration-extension-plan.md _site/
           cp .nojekyll _site/
           cp -R assets _site/
       - uses: actions/configure-pages@v6

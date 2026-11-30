@@ -12,6 +12,7 @@
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./assets/admin-shell.css" />
     <link rel="stylesheet" href="./assets/prototype.css" />
+    <link rel="stylesheet" href="./assets/document-viewer.css" />
   </head>
   <body class="admin-body">
     <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -125,6 +126,60 @@
               <p>查看销售上架记录，并通过严选自动上架配置管理自动上架与开标规则。</p>
             </div>
             <button class="primary-button" id="open-config" type="button">严选自动上架配置</button>
+          </section>
+
+          <section class="document-entry" aria-labelledby="document-entry-title">
+            <div class="document-entry-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M6 3.5h8l4 4V20.5H6z" />
+                <path d="M14 3.5v4h4M9 11h6M9 14.5h6M9 18h4" />
+              </svg>
+            </div>
+            <div class="document-entry-copy">
+              <div class="document-entry-kicker">
+                <span>评审资料</span>
+                <em>业务评审终稿</em>
+              </div>
+              <h2 id="document-entry-title">生态-生态渠道自动销售产品文档</h2>
+              <p>包含唯一方案、配置规则、自动开标顺序、风控衔接、异常处理和验收标准。</p>
+            </div>
+            <div class="document-entry-meta" aria-label="文档信息">
+              <span><strong>18</strong> 章内容</span>
+              <span><strong>V1.0</strong> 版本</span>
+            </div>
+            <button
+              class="document-entry-button"
+              id="open-product-doc"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="product-doc-layer"
+            >
+              打开产品文档
+              <span aria-hidden="true">→</span>
+            </button>
+          </section>
+
+          <section class="document-maintenance" id="document-maintenance" role="status" hidden>
+            <span class="document-maintenance-icon" aria-hidden="true">!</span>
+            <div>
+              <strong>产品文档暂时无法加载</strong>
+              <p id="document-maintenance-message">请刷新页面重试，或打开 Markdown 原文。</p>
+            </div>
+            <a
+              class="document-maintenance-link"
+              href="./final-product-document.md"
+              target="_blank"
+              rel="noopener"
+            >
+              查看原文
+            </a>
+            <button
+              class="document-maintenance-retry"
+              id="retry-product-doc"
+              type="button"
+            >
+              重新加载
+            </button>
           </section>
 
           <section class="card filter-card" aria-label="订单筛选">
@@ -485,8 +540,97 @@
       </section>
     </div>
 
+    <div class="doc-layer" id="product-doc-layer" hidden>
+      <button
+        class="doc-layer-backdrop"
+        id="product-doc-backdrop"
+        type="button"
+        aria-label="关闭产品文档"
+      ></button>
+      <section
+        class="document-sheet"
+        id="product-doc-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="product-doc-title"
+        tabindex="-1"
+      >
+        <button
+          class="document-outline-mask"
+          id="product-doc-outline-mask"
+          type="button"
+          aria-label="关闭文档目录"
+        ></button>
+        <header class="document-sheet-head">
+          <div class="document-sheet-brand" aria-hidden="true">PRD</div>
+          <div class="document-sheet-title">
+            <span>REQ-20261128-001 · 产品需求文档</span>
+            <h2 id="product-doc-title">生态-生态渠道自动销售</h2>
+          </div>
+          <div class="document-sheet-actions">
+            <span class="document-review-status">业务评审终稿</span>
+            <button
+              class="document-outline-toggle"
+              id="product-doc-outline-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="product-doc-outline"
+            >
+              目录
+            </button>
+            <a
+              class="document-source-link"
+              href="./final-product-document.md"
+              target="_blank"
+              rel="noopener"
+            >
+              Markdown 原文
+            </a>
+            <button
+              class="document-close"
+              id="close-product-doc"
+              type="button"
+              aria-label="关闭产品文档"
+            >
+              ×
+            </button>
+          </div>
+          <div class="document-progress" aria-hidden="true">
+            <span id="product-doc-progress"></span>
+          </div>
+        </header>
+
+        <div class="document-sheet-main">
+          <aside class="document-outline" aria-label="产品文档目录">
+            <div class="document-outline-head">
+              <strong>文档目录</strong>
+              <span>18 章</span>
+            </div>
+            <nav id="product-doc-outline" class="document-outline-nav"></nav>
+          </aside>
+          <main class="document-scroll" id="product-doc-scroll" tabindex="0">
+            <article
+              class="product-doc-content"
+              id="product-doc-content"
+              data-document="./final-product-document.md"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <div class="document-loading">
+                <span aria-hidden="true"></span>
+                <strong>正在加载产品文档</strong>
+                <p>文档将在当前原型内完整展示。</p>
+              </div>
+            </article>
+          </main>
+        </div>
+      </section>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./assets/marked.min.js"></script>
     <script src="./assets/admin-shell.js"></script>
     <script src="./assets/prototype.js"></script>
+    <script src="./assets/document-viewer.js"></script>
   </body>
 </html>
