@@ -153,7 +153,7 @@
     article.innerHTML = `
       <div class="document-loading">
         <span aria-hidden="true"></span>
-        <strong>正在加载产品文档</strong>
+        <strong>正在加载本次新增说明</strong>
         <p>文档将在当前原型内完整展示。</p>
       </div>
     `;
